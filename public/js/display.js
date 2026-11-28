@@ -1,13 +1,22 @@
 /* Layar TV ruang tunggu */
 let S = null;
+let shown = null; // panggilan yang sedang tampil besar di layar
+
 Realtime.start({
   state(s) { S = s; render(); },
   call(c) {
-    Sound.announce(c);
-    const el = $('#current');
-    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    // Tampilan baru berganti saat giliran pengumumannya tiba
+    Sound.announce(c, {
+      start(call) {
+        shown = call;
+        render();
+        const el = $('#current');
+        el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+      },
+    });
   },
 });
+Sound.onChange(() => render());
 
 $('#startBtn').addEventListener('click', () => {
   Sound.unlock();
@@ -18,14 +27,22 @@ $('#startBtn').addEventListener('click', () => {
 function render() {
   if (!S) return;
   $('#orgName').textContent = S.settings.orgName;
-  const last = S.calls[0];
-  $('#curNum').textContent = last ? last.number : '—';
-  $('#curTo').textContent = last ? `Silakan menuju ${last.counterName}` : 'Menunggu panggilan';
+  const cur = shown || Sound.current || S.calls[0];
+  $('#curNum').textContent = cur ? cur.number : '—';
+  $('#curTo').textContent = cur ? `Silakan menuju ${cur.counterName}` : 'Menunggu panggilan';
+
+  const pending = Sound.items.map((i) => i.call);
+  $('#curNext').innerHTML = pending.length
+    ? 'Berikutnya: ' + pending.map((c) => `<b>${esc(c.number)}</b> → ${esc(c.counterName)}`).join(' · ')
+    : '';
 
   $('#dCounters').innerHTML = S.counters.map((c) => {
+    // Nomor yang belum tiba gilirannya diumumkan belum ditampilkan di loketnya
+    const wait = pending.find((p) => p.counterId === c.id);
     const t = c.currentTicketId && S.tickets.find((x) => x.id === c.currentTicketId);
-    const active = last && t && last.ticketId === t.id ? ' active' : '';
-    return `<div class="d-counter${active}"><div class="d-cname">${esc(c.name)}</div><div class="d-cnum">${t ? esc(t.number) : '—'}</div></div>`;
+    const num = wait ? '…' : t ? t.number : '—';
+    const active = cur && t && !wait && cur.ticketId === t.id ? ' active' : '';
+    return `<div class="d-counter${active}"><div class="d-cname">${esc(c.name)}</div><div class="d-cnum">${esc(num)}</div></div>`;
   }).join('');
 
   $('#dFoot').innerHTML = S.services.map((s) => {

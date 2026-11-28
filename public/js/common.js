@@ -75,7 +75,10 @@ const Sound = {
   ctx: null,
   enabled: true,
   unlocked: false,
-  queue: Promise.resolve(),
+  items: [], // panggilan yang menunggu giliran diumumkan
+  busy: false,
+  current: null, // panggilan yang sedang diumumkan
+  listeners: [],
 
   unlock() {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -130,20 +133,58 @@ const Sound = {
       const v = this.voice();
       if (v) u.voice = v;
       u.rate = 0.9;
-      u.onend = u.onerror = () => resolve();
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(); } };
+      u.onend = u.onerror = finish;
       speechSynthesis.speak(u);
-      setTimeout(resolve, 15000); // pengaman bila onend tidak terpanggil
+      // pengaman bila browser tidak memanggil onend: perkiraan lama bicara
+      setTimeout(finish, Math.max(5000, text.length * 110));
     });
   },
 
-  /** Antrekan pengumuman agar tidak saling tumpang tindih. */
-  announce(call) {
-    if (!this.enabled || !this.unlocked) return;
-    this.queue = this.queue.then(async () => {
-      await this.chime();
-      await this.speak(callText(call));
-      await sleep(400);
-    });
+  /** Daftarkan fungsi yang dipanggil setiap antrean pengumuman berubah. */
+  onChange(fn) {
+    this.listeners.push(fn);
+  },
+  emit() {
+    this.listeners.forEach((fn) => fn(this.current, this.items.map((i) => i.call)));
+  },
+
+  /**
+   * Masukkan panggilan ke antrean pengumuman. Panggilan yang datang bersamaan
+   * diumumkan satu per satu: yang berikutnya baru mulai setelah yang sekarang selesai.
+   * hooks.start(call) dipanggil saat gilirannya tiba (untuk mengganti tampilan).
+   */
+  announce(call, hooks = {}) {
+    this.items.push({ call, hooks });
+    this.emit();
+    this.next();
+  },
+
+  async next() {
+    if (this.busy) return;
+    const item = this.items.shift();
+    if (!item) {
+      this.current = null;
+      this.emit();
+      return;
+    }
+    this.busy = true;
+    this.current = item.call;
+    this.emit();
+    try {
+      if (item.hooks.start) item.hooks.start(item.call);
+      if (this.enabled && this.unlocked) {
+        await this.chime();
+        await this.speak(callText(item.call));
+        await sleep(900); // jeda sebelum panggilan berikutnya
+      }
+    } catch (e) {
+      console.warn('Pengumuman gagal', e);
+    }
+    if (item.hooks.end) item.hooks.end(item.call);
+    this.busy = false;
+    this.next();
   },
 };
 

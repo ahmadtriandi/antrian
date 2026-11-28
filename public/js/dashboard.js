@@ -14,12 +14,24 @@ Realtime.start({
     render();
   },
   call(c) {
-    Sound.announce(c);
-    flashUntil[c.counterId] = Date.now() + 2500;
-    render();
-    setTimeout(render, 2600);
+    Sound.announce(c, {
+      start(call) {
+        flashUntil[call.counterId] = Date.now() + 2500;
+        render();
+        setTimeout(render, 2600);
+      },
+    });
   },
   conn: setConn,
+});
+
+// Indikator pengumuman yang sedang berjalan & yang menunggu giliran
+Sound.onChange((cur, pending) => {
+  const el = $('#announceBar');
+  if (!cur) return (el.hidden = true);
+  el.hidden = false;
+  el.innerHTML = `🔊 Mengumumkan <b>${esc(cur.number)}</b> → ${esc(cur.counterName)}` +
+    (pending.length ? ` <span class="ann-wait">${pending.length} panggilan menunggu giliran</span>` : '');
 });
 
 function setConn(ok) {

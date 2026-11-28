@@ -27,6 +27,7 @@
       <div class="d-label">Nomor dipanggil</div>
       <div class="d-num" id="curNum">—</div>
       <div class="d-to" id="curTo">Menunggu panggilan</div>
+      <div class="d-next" id="curNext"></div>
     </section>
     <section class="d-counters" id="dCounters"></section>
   </main>
@@ -35,6 +36,6 @@
   </div>
 
   @include('antrian.partials.scripts')
-  <script src="{{ asset('js/display.js') }}?v=3"></script>
+  <script src="{{ asset('js/display.js') }}?v=4"></script>
 </body>
 </html>
