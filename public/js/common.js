@@ -1,0 +1,150 @@
+/* Utilitas bersama: DOM, API, format waktu, dan suara panggilan */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const fmtTime = (ms) => (ms ? new Date(ms).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-');
+const fmtDate = (d = new Date()) =>
+  new Date(d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** fetch JSON ke Laravel: kirim token CSRF + cookie sesi, baca pesan error Laravel. */
+async function api(method, url, body) {
+  const headers = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+  };
+  const res = await fetch(url, { method, headers, credentials: 'same-origin', body: body ? JSON.stringify(body) : undefined });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    let msg = json.message || 'Terjadi kesalahan, coba lagi';
+    if (json.errors) msg = Object.values(json.errors)[0][0];
+    if (res.status === 419) msg = 'Sesi kedaluwarsa, muat ulang halaman';
+    if (res.status === 429) msg = 'Terlalu banyak permintaan, tunggu sebentar';
+    const err = new Error(msg);
+    err.status = res.status;
+    throw err;
+  }
+  return json;
+}
+
+function toast(msg, type = 'info') {
+  let el = $('#toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.className = 'toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.dataset.type = type;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+/** Angka ke kata bahasa Indonesia: 12 -> "dua belas" */
+function terbilang(n) {
+  const s = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+  n = Math.floor(n);
+  if (n < 12) return s[n];
+  if (n < 20) return terbilang(n - 10) + ' belas';
+  if (n < 100) return terbilang(n / 10) + ' puluh' + (n % 10 ? ' ' + terbilang(n % 10) : '');
+  if (n < 200) return 'seratus' + (n - 100 ? ' ' + terbilang(n - 100) : '');
+  if (n < 1000) return terbilang(n / 100) + ' ratus' + (n % 100 ? ' ' + terbilang(n % 100) : '');
+  if (n < 2000) return 'seribu' + (n - 1000 ? ' ' + terbilang(n - 1000) : '');
+  return terbilang(n / 1000) + ' ribu' + (n % 1000 ? ' ' + terbilang(n % 1000) : '');
+}
+
+/** Kalimat yang diucapkan: "Nomor antrian, A, dua belas. Silakan menuju, loket satu." */
+function callText(call) {
+  const counter = String(call.counterName).replace(/\d+/g, (m) => ' ' + terbilang(+m) + ' ');
+  return `Nomor antrian, ${call.code}, ${terbilang(call.seq)}. Silakan menuju, ${counter}.`;
+}
+
+/**
+ * Suara panggilan: bunyi "ting-tong" (Web Audio) lalu suara (Web Speech API, id-ID).
+ * Browser mewajibkan satu klik dulu sebelum suara bisa diputar -> panggil Sound.unlock() dari klik.
+ */
+const Sound = {
+  ctx: null,
+  enabled: true,
+  unlocked: false,
+  queue: Promise.resolve(),
+
+  unlock() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!this.ctx && AC) this.ctx = new AC();
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    if ('speechSynthesis' in window) {
+      speechSynthesis.getVoices();
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      speechSynthesis.speak(u);
+    }
+    this.unlocked = true;
+  },
+
+  voice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = speechSynthesis.getVoices();
+    const id = voices.filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith('id'));
+    return id.find((v) => /google/i.test(v.name)) || id[0] || null;
+  },
+
+  hasIndonesianVoice() {
+    return !!this.voice();
+  },
+
+  chime() {
+    return new Promise((resolve) => {
+      const ctx = this.ctx;
+      if (!ctx) return resolve();
+      const now = ctx.currentTime + 0.05;
+      [[880, 0], [659.25, 0.5]].forEach(([freq, t]) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, now + t);
+        g.gain.exponentialRampToValueAtTime(0.45, now + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + t + 1.1);
+        o.connect(g).connect(ctx.destination);
+        o.start(now + t);
+        o.stop(now + t + 1.2);
+      });
+      setTimeout(resolve, 1500);
+    });
+  },
+
+  speak(text) {
+    return new Promise((resolve) => {
+      if (!('speechSynthesis' in window)) return resolve();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'id-ID';
+      const v = this.voice();
+      if (v) u.voice = v;
+      u.rate = 0.9;
+      u.onend = u.onerror = () => resolve();
+      speechSynthesis.speak(u);
+      setTimeout(resolve, 15000); // pengaman bila onend tidak terpanggil
+    });
+  },
+
+  /** Antrekan pengumuman agar tidak saling tumpang tindih. */
+  announce(call) {
+    if (!this.enabled || !this.unlocked) return;
+    this.queue = this.queue.then(async () => {
+      await this.chime();
+      await this.speak(callText(call));
+      await sleep(400);
+    });
+  },
+};
+
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();

@@ -1,0 +1,31 @@
+# ===== Tambahkan / sesuaikan di file .env =====
+
+APP_NAME="Antrian Online"
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://antrian.domainanda.com
+
+# MySQL
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=antrian
+DB_USERNAME=antrian
+DB_PASSWORD=ganti_password_kuat
+
+# Broadcasting (REVERB_APP_ID/KEY/SECRET diisi otomatis oleh `php artisan install:broadcasting --reverb`)
+BROADCAST_CONNECTION=reverb
+
+# Alamat yang dipakai LARAVEL untuk mengirim event ke Reverb (di server yang sama)
+REVERB_HOST=127.0.0.1
+REVERB_PORT=8080
+REVERB_SCHEME=http
+
+# Alamat yang dipakai BROWSER untuk tersambung ke Reverb (lewat Nginx + HTTPS)
+ANTRIAN_WS_HOST=antrian.domainanda.com
+ANTRIAN_WS_PORT=443
+ANTRIAN_WS_SCHEME=https
+
+# Aplikasi antrian
+ANTRIAN_ORG_NAME="Layanan Antrian"
+ANTRIAN_TIMEZONE=Asia/Jakarta
