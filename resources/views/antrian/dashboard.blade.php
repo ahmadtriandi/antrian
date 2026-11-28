@@ -7,7 +7,7 @@
 <body class="dash">
   <div id="app">
     <header class="topbar">
-      <div class="brand"><span class="logo-mark sm">Q</span><span id="orgName">{{ $orgName }}</span></div>
+      <div class="brand">@include('antrian.partials.logo')<span class="brand-divider"></span><span id="orgName">{{ $orgName }}</span></div>
       <nav class="tabs">
         <button data-tab="ops" class="active">Operasional</button>
         <button data-tab="settings">Pengaturan</button>
@@ -104,6 +104,6 @@
   </div>
 
   @include('antrian.partials.scripts')
-  <script src="{{ asset('js/dashboard.js') }}?v=1"></script>
+  <script src="{{ asset('js/dashboard.js') }}?v=2"></script>
 </body>
 </html>

@@ -7,6 +7,14 @@ return [
     // Zona waktu untuk pergantian hari (nomor mulai lagi dari 001)
     'timezone' => env('ANTRIAN_TIMEZONE', 'Asia/Jakarta'),
 
+    // Tampilan event: ganti file di public/images untuk event lain
+    'brand' => [
+        'logo' => env('ANTRIAN_LOGO', 'images/logo-bri.png'),
+        'title_image' => env('ANTRIAN_TITLE_IMAGE', 'images/event-title.png'),
+        'banner' => env('ANTRIAN_BANNER', 'images/banner.jpg'),
+        'event_date' => env('ANTRIAN_EVENT_DATE', '1–2 Desember 2026'),
+    ],
+
     // Alamat WebSocket yang dipakai BROWSER. Di produksi biasanya domain Anda + port 443 (lewat Nginx).
     'websocket' => [
         'enabled' => env('BROADCAST_CONNECTION') === 'reverb',

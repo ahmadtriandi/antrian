@@ -8,7 +8,8 @@
   <div class="login">
     <form method="POST" action="{{ url('/login') }}" class="login-card">
       @csrf
-      <div class="logo-mark">Q</div>
+      @include('antrian.partials.logo', ['class' => 'login-logo'])
+      <img src="{{ asset(config('antrian.brand.title_image')) }}" alt="{{ $orgName }}" class="login-title">
       <h1>Dashboard Antrian</h1>
       <p class="muted">{{ $orgName }} — masuk sebagai petugas.</p>
       <input type="email" name="email" value="{{ old('email') }}" placeholder="Email" autocomplete="username" required autofocus class="login-input">

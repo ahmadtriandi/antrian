@@ -31,7 +31,7 @@ function render() {
   $('#dFoot').innerHTML = S.services.map((s) => {
     const n = S.tickets.filter((t) => t.serviceId === s.id && t.status === 'waiting').length;
     return `<span><b>${esc(s.code)}</b> ${esc(s.name)} · ${n} menunggu</span>`;
-  }).join('') + '<span class="d-foot-note">Ambil nomor antrian online di halaman utama</span>';
+  }).join('');
 }
 
 function tick() {

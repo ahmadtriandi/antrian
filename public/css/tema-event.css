@@ -1,0 +1,160 @@
+/* =====================================================================
+   Tema event: BRILiaN Blood Donation Movement 2026
+   Diambil dari banner: bingkai biru langit, kartu putih, awan biru muda,
+   biru BRI, huruf tebal miring. Ubah variabel di :root untuk event lain.
+   ===================================================================== */
+@font-face { font-family: "Jakarta"; src: url("../fonts/plus-jakarta-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Jakarta"; src: url("../fonts/plus-jakarta-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Jakarta"; src: url("../fonts/plus-jakarta-sans-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Jakarta"; src: url("../fonts/plus-jakarta-sans-latin-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Jakarta"; src: url("../fonts/plus-jakarta-sans-latin-700-italic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "Jakarta"; src: url("../fonts/plus-jakarta-sans-latin-800-italic.woff2") format("woff2"); font-weight: 800; font-style: italic; font-display: swap; }
+
+:root {
+  --sky: #71c4e7;          /* bingkai banner */
+  --cloud: #e6f2fb;        /* awan */
+  --cloud-2: #d3e8f7;
+  --bg: #eaf5fc;
+  --surface: #ffffff;
+  --ink: #0d2b55;          /* teks utama: biru tua */
+  --muted: #557091;
+  --line: #d6e5f2;
+  --primary: #0b5ac3;      /* biru BRI (pil tanggal) */
+  --primary-2: #0a4aa6;
+  --primary-soft: #e1eefc;
+  --primary-ink: #ffffff;
+  --amber: #b86e00;        /* kuning maskot, dipakai untuk "dipanggil" */
+  --amber-soft: #fff3d6;
+  --green: #12805c;
+  --green-soft: #ddf4ea;
+  --red: #c7375f;          /* pink maskot hati, dipakai untuk "tidak hadir" */
+  --red-soft: #fde6ee;
+  --shadow: 0 1px 2px rgba(13, 43, 85, .06), 0 6px 20px rgba(13, 43, 85, .06);
+  font-family: "Jakarta", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Huruf tebal miring seperti "Blood Donation" */
+.client-title, .ticket-number, .now-num, .stat-num, .kpi-value, .q-num, .d-num, .d-cnum,
+.service-code, .stat-code, .code-badge, .date-pill, .login-card h1, .report-head h1, .section-head h2 {
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -.01em;
+}
+
+/* Awan lembut di latar */
+body {
+  background:
+    radial-gradient(120px 70px at 8% 100%, var(--cloud-2) 60%, transparent 61%),
+    radial-gradient(160px 90px at 22% 104%, var(--cloud-2) 60%, transparent 61%),
+    radial-gradient(150px 80px at 78% 102%, var(--cloud-2) 60%, transparent 61%),
+    radial-gradient(110px 60px at 94% 100%, var(--cloud-2) 60%, transparent 61%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* Logo & pil tanggal */
+.brand-logo { height: 40px; width: auto; display: block; }
+.brand { gap: 12px; color: var(--primary); }
+.brand-divider { width: 1px; height: 28px; background: var(--line); }
+.date-pill {
+  display: inline-block; background: var(--primary); color: #fff; border-radius: 12px;
+  padding: 6px 16px; font-size: .95rem; white-space: nowrap;
+}
+.btn.primary { background: var(--primary); border-color: var(--primary); }
+.btn.primary:hover:not(:disabled) { background: var(--primary-2); }
+.btn { border-radius: 12px; }
+
+/* ---------- Client ---------- */
+.client .client-wrap { padding-top: 16px; }
+.client .client-head { margin-bottom: 14px; }
+.client .client-head .brand-logo { height: 46px; }
+.hero-banner { width: 100%; border-radius: 18px; display: block; box-shadow: var(--shadow); border: 4px solid var(--sky); }
+#today { margin: 10px 0 18px; }
+.client-title { color: var(--primary); font-size: 1.8rem; }
+.service-card { border-radius: 18px; border-color: var(--line); }
+.service-card:hover { border-color: var(--primary); }
+.service-code { background: var(--primary); color: #fff; border-radius: 16px; }
+.service-go { background: var(--primary); border-radius: 12px; font-style: italic; font-weight: 800; }
+.ticket { border-radius: 24px; border: 4px solid var(--sky); }
+.ticket-top { background: var(--primary); }
+.ticket-number { color: var(--primary); }
+.ticket-cut::before, .ticket-cut::after { background: var(--sky); }
+.called-banner { background: linear-gradient(90deg, var(--primary), #1d8be0); }
+@keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(11, 90, 195, .18); } }
+
+/* ---------- Dashboard & laporan ---------- */
+.topbar { background: rgba(255, 255, 255, .95); border-bottom: 3px solid var(--sky); }
+.topbar .brand-logo { height: 34px; }
+.topbar #orgName, .topbar .brand > span:last-child { color: var(--ink); font-weight: 800; font-style: italic; }
+.tabs, .presets { background: var(--cloud); }
+.stat-code, .code-badge { background: var(--primary); color: #fff; }
+.counter-card { border-radius: 20px; }
+.counter-card.busy .now { background: var(--primary-soft); }
+.now-num { color: var(--primary); }
+.q-num { color: var(--primary); }
+.count { background: var(--primary-soft); color: var(--primary); }
+.panel, .stat, .kpi, .report-filters { border-radius: 18px; }
+.chart .bar { fill: var(--primary); }
+.chart .hit.on { fill: rgba(11, 90, 195, .07); }
+.report-head h1, .section-head h2 { color: var(--primary); }
+
+/* ---------- Login ---------- */
+.login { background: var(--sky); }
+.login-card { border-radius: 26px; gap: 10px; }
+.login-card .login-logo { height: 52px; justify-self: end; }
+.login-card .login-title { width: 100%; max-width: 300px; height: auto; margin: 6px 0 4px; }
+.login-card h1 { color: var(--primary); font-size: 1.3rem; }
+
+/* ---------- Layar TV ---------- */
+body.display { background: var(--sky); color: var(--ink); padding: 1.6vh 1.4vw; height: 100vh; }
+.d-frame {
+  flex: 1; display: flex; flex-direction: column; min-height: 0; background: #fff; border-radius: 28px; overflow: hidden;
+  position: relative;
+  background-image:
+    radial-gradient(18vw 9vw at 12% 104%, var(--cloud) 60%, transparent 61%),
+    radial-gradient(22vw 11vw at 34% 108%, var(--cloud) 60%, transparent 61%),
+    radial-gradient(20vw 10vw at 70% 106%, var(--cloud) 60%, transparent 61%),
+    radial-gradient(16vw 8vw at 92% 104%, var(--cloud) 60%, transparent 61%);
+}
+.d-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 2vw; padding: 2.2vh 2.4vw 1vh; }
+.d-brand .brand-logo { height: clamp(36px, 6vh, 72px); }
+.d-event { display: flex; flex-direction: column; align-items: center; gap: .8vh; }
+.d-event img { height: clamp(60px, 12vh, 140px); width: auto; }
+.d-event .date-pill { font-size: clamp(.9rem, 1.5vw, 1.4rem); padding: .5vh 1.4vw; }
+.d-clock { text-align: right; color: var(--ink); }
+.d-clock #clock { color: var(--primary); font-style: italic; }
+.d-clock #date { color: var(--muted); }
+.d-main { padding: 1vh 2.4vw 2vh; }
+.d-current {
+  background: var(--cloud); color: var(--ink); border-radius: 28px; border: 3px solid var(--sky);
+}
+.d-label { color: var(--primary); }
+.d-num { color: var(--primary); }
+.d-to { color: var(--ink); }
+.d-current.flash { animation: dflash 1s ease-in-out 3; }
+@keyframes dflash { 50% { background: #fff1c7; border-color: #f2b400; } }
+.d-counter { background: #fff; border: 2px solid var(--line); color: var(--ink); border-radius: 20px; }
+.d-counter .d-cnum { color: var(--primary); }
+.d-counter.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.d-counter.active .d-cnum { color: #fff; }
+.d-foot { background: var(--primary); color: #dbe9ff; }
+.d-foot b { color: #fff; }
+.start-overlay { background: rgba(113, 196, 231, .96); color: var(--ink); }
+.start-overlay p { color: var(--ink); font-weight: 600; }
+@media (max-width: 900px) {
+  body.display { height: auto; }
+  .d-head { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .d-clock { text-align: center; }
+}
+
+@media print {
+  body { background: #fff !important; }
+}
+
+/* Penyempurnaan */
+.btn:focus-visible, input:focus-visible, select:focus-visible { outline-color: rgba(11, 90, 195, .35); }
+.client .client-head { background: #fff; border-radius: 18px; padding: 10px 14px; box-shadow: var(--shadow); }
+.topbar .brand-logo { height: 40px; }
+.d-brand .brand-logo { height: clamp(56px, 11vh, 120px); }
+.d-cname { white-space: nowrap; }
+.counter-card.flash { border-color: #f2b400; box-shadow: 0 0 0 4px rgba(242, 180, 0, .25); }

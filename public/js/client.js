@@ -76,7 +76,7 @@ function statusInfo(t) {
     case 'waiting':
       return ahead === 0
         ? { cls: 'next', text: 'Anda berikutnya! Bersiap di dekat loket.' }
-        : { cls: 'waiting', text: `Menunggu dipanggil — ${ahead} antrian di depan Anda` };
+        : { cls: 'waiting', text: 'Menunggu dipanggil' };
     case 'called':
       return { cls: 'called', text: `Silakan menuju ${counter ? counter.name : 'loket'} sekarang` };
     case 'skipped':
@@ -97,7 +97,6 @@ function renderTicket(t) {
   $('#tStatus').textContent = info.text;
   $('#tStatus').className = 'ticket-status ' + info.cls;
   $('#tTime').textContent = fmtTime(t.createdAt);
-  $('#tAhead').textContent = t.status === 'waiting' ? `${aheadOf(t)} orang` : '—';
   $('#ticketCard').dataset.status = t.status;
 
   const banner = $('#calledBanner');
@@ -151,90 +150,129 @@ $('#btnDownload').addEventListener('click', () => {
 });
 
 /* ---------- Gambar tiket (PNG) ---------- */
+const BRAND = window.ANTRIAN_BRAND || {};
+const brandImg = {};
+['logo', 'title'].forEach((k) => {
+  if (!BRAND[k]) return;
+  const img = new Image();
+  img.src = BRAND[k];
+  brandImg[k] = img;
+});
+const ready = (img) => img && img.complete && img.naturalWidth > 0;
+
 function downloadTicket(t) {
   const svc = svcOf(t.serviceId);
-  const W = 720, H = 1040;
+  const W = 720, H = 1180;
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const g = c.getContext('2d');
-  const font = (w, size) => `${w} ${size}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const font = (w, size, italic = false) => `${italic ? 'italic ' : ''}${w} ${size}px Jakarta, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  const BLUE = '#0b5ac3', INK = '#0d2b55', MUTED = '#557091', SKY = '#71c4e7', CLOUD = '#e6f2fb';
 
-  g.fillStyle = '#e6efed';
+  // bingkai biru langit + kartu putih (seperti banner)
+  g.fillStyle = SKY;
   g.fillRect(0, 0, W, H);
-
-  // kartu
-  const x = 50, y = 50, w = W - 100, h = H - 100;
+  const x = 36, y = 36, w = W - 72, h = H - 72;
   g.save();
   g.beginPath();
-  g.roundRect(x, y, w, h, 32);
+  g.roundRect(x, y, w, h, 34);
   g.clip();
-  g.fillStyle = '#ffffff';
+  g.fillStyle = '#fff';
   g.fillRect(x, y, w, h);
-  g.fillStyle = '#0f766e';
-  g.fillRect(x, y, w, 180);
+  // awan di bawah
+  g.fillStyle = CLOUD;
+  [[x + 90, y + h + 10, 150], [x + 300, y + h + 40, 190], [x + 560, y + h + 15, 160]].forEach(([cx, cy, r]) => {
+    g.beginPath();
+    g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.fill();
+  });
   g.restore();
 
-  g.textAlign = 'center';
-  g.fillStyle = '#ffffff';
-  g.font = font(700, 34);
-  g.fillText(S.settings.orgName, W / 2, y + 80);
-  g.font = font(500, 24);
-  g.fillStyle = 'rgba(255,255,255,.85)';
-  g.fillText('TIKET ANTRIAN', W / 2, y + 128);
-
-  g.fillStyle = '#12201d';
-  g.font = font(600, 34);
-  g.fillText(svc ? svc.name : '', W / 2, y + 260);
-
-  g.fillStyle = '#5b6b67';
-  g.font = font(600, 22);
-  g.fillText('NOMOR ANTRIAN', W / 2, y + 330);
-
-  g.fillStyle = '#0f766e';
-  g.font = font(800, 190);
-  g.fillText(t.number, W / 2, y + 520);
+  // logo BRI di kanan atas
+  let top = y + 40;
+  if (ready(brandImg.logo)) {
+    const lh = 64, lw = (brandImg.logo.naturalWidth / brandImg.logo.naturalHeight) * lh;
+    g.drawImage(brandImg.logo, x + w - lw - 40, top, lw, lh);
+    top += lh + 24;
+  }
+  // judul event
+  if (ready(brandImg.title)) {
+    const tw = 520, th = (brandImg.title.naturalHeight / brandImg.title.naturalWidth) * tw;
+    g.drawImage(brandImg.title, (W - tw) / 2, top, tw, th);
+    top += th + 22;
+  } else {
+    g.textAlign = 'center';
+    g.fillStyle = BLUE;
+    g.font = font(800, 34, true);
+    g.fillText(S.settings.orgName, W / 2, top + 40);
+    top += 70;
+  }
+  // pil tanggal
+  if (BRAND.date) {
+    g.font = font(800, 26, true);
+    const pw = g.measureText(BRAND.date).width + 48;
+    g.fillStyle = BLUE;
+    g.beginPath();
+    g.roundRect((W - pw) / 2, top, pw, 50, 14);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.textAlign = 'center';
+    g.fillText(BRAND.date, W / 2, top + 35);
+    top += 50;
+  }
 
   // garis sobek
-  g.strokeStyle = '#c9d6d3';
+  const cut = top + 40;
+  g.strokeStyle = '#c9dcee';
   g.lineWidth = 3;
   g.setLineDash([14, 12]);
   g.beginPath();
-  g.moveTo(x + 40, y + 600);
-  g.lineTo(x + w - 40, y + 600);
+  g.moveTo(x + 40, cut);
+  g.lineTo(x + w - 40, cut);
   g.stroke();
   g.setLineDash([]);
-  g.fillStyle = '#e6efed';
+  g.fillStyle = SKY;
   [x, x + w].forEach((cx) => {
     g.beginPath();
-    g.arc(cx, y + 600, 26, 0, Math.PI * 2);
+    g.arc(cx, cut, 24, 0, Math.PI * 2);
     g.fill();
   });
+
+  g.textAlign = 'center';
+  g.fillStyle = MUTED;
+  g.font = font(700, 22);
+  g.fillText('NOMOR ANTRIAN', W / 2, cut + 70);
+  g.fillStyle = BLUE;
+  g.font = font(800, 176, true);
+  g.fillText(t.number, W / 2, cut + 240);
+  g.fillStyle = INK;
+  g.font = font(800, 32, true);
+  g.fillText(svc ? svc.name : '', W / 2, cut + 300);
 
   const rows = [
     ['Tanggal', new Date(t.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })],
     ['Jam ambil', fmtTime(t.createdAt)],
-    ['Antrian di depan', t.status === 'waiting' ? `${aheadOf(t)} orang (saat diunduh)` : '-'],
   ];
   rows.forEach(([k, v], i) => {
-    const ry = y + 680 + i * 62;
+    const ry = cut + 370 + i * 54;
     g.textAlign = 'left';
-    g.fillStyle = '#5b6b67';
-    g.font = font(500, 26);
+    g.fillStyle = MUTED;
+    g.font = font(600, 24);
     g.fillText(k, x + 60, ry);
     g.textAlign = 'right';
-    g.fillStyle = '#12201d';
-    g.font = font(700, 26);
+    g.fillStyle = INK;
+    g.font = font(700, 24);
     g.fillText(v, x + w - 60, ry);
   });
 
   g.textAlign = 'center';
-  g.fillStyle = '#5b6b67';
-  g.font = font(500, 21);
-  g.fillText('Tunjukkan tiket ini kepada petugas saat dipanggil.', W / 2, y + h - 70);
-  g.fillStyle = '#9aa8a5';
-  g.font = font(500, 18);
-  g.fillText('ID ' + (mine ? mine.uuid.slice(0, 8).toUpperCase() : t.id), W / 2, y + h - 36);
+  g.fillStyle = INK;
+  g.font = font(600, 21);
+  g.fillText('Tunjukkan tiket ini kepada petugas saat dipanggil.', W / 2, y + h - 64);
+  g.fillStyle = MUTED;
+  g.font = font(600, 17);
+  g.fillText('ID ' + (mine ? mine.uuid.slice(0, 8).toUpperCase() : t.id), W / 2, y + h - 34);
 
   const a = document.createElement('a');
   a.download = `tiket-antrian-${t.number}.png`;

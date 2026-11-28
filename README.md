@@ -121,6 +121,21 @@ Definisi: *waktu tunggu* = tiket diambil → pertama kali dipanggil; *lama layan
 > Agar jam di laporan sesuai WIB, `ANTRIAN_TIMEZONE=Asia/Jakarta` (bawaan). Jam disimpan di database
 > menurut `config('app.timezone')` dan dikonversi otomatis.
 
+## Tampilan event (tema)
+
+Tema saat ini: **BRILiaN Blood Donation Movement 2026** (biru BRI, bingkai biru langit, awan).
+
+| File | Isi |
+|---|---|
+| `public/images/logo-bri.png` | Logo di header semua halaman, tiket, layar TV |
+| `public/images/event-title.png` | Judul event (login, layar TV, tiket) |
+| `public/images/banner.jpg` | Banner di halaman client |
+| `public/css/tema-event.css` | Warna & gaya (ubah variabel di `:root`) |
+| `public/fonts/` | Font Plus Jakarta Sans |
+
+Tanggal event diatur di `.env`: `ANTRIAN_EVENT_DATE="1–2 Desember 2026"` lalu `php artisan config:cache`.
+Untuk event lain cukup ganti ketiga gambar (nama file sama) dan, bila perlu, warna di `tema-event.css`.
+
 ## Catatan suara
 
 - Browser butuh satu klik sebelum suara bisa diputar (klik di mana saja di dashboard; tombol

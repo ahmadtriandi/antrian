@@ -18,7 +18,7 @@ BROADCAST_CONNECTION=reverb
 
 # Alamat yang dipakai LARAVEL untuk mengirim event ke Reverb (di server yang sama)
 REVERB_HOST=127.0.0.1
-REVERB_PORT=8080
+REVERB_PORT=8081
 REVERB_SCHEME=http
 
 # Alamat yang dipakai BROWSER untuk tersambung ke Reverb (lewat Nginx + HTTPS)

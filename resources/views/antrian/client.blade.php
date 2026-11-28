@@ -7,9 +7,12 @@
 <body class="client">
   <main class="client-wrap">
     <header class="client-head">
-      <div class="brand"><span class="logo-mark sm">Q</span><span id="orgName">{{ $orgName }}</span></div>
-      <div class="muted small" id="today"></div>
+      @include('antrian.partials.logo')
+      <div class="date-pill">{{ config('antrian.brand.event_date') }}</div>
     </header>
+    <img src="{{ asset(config('antrian.brand.banner')) }}" alt="{{ $orgName }}" class="hero-banner">
+    <p class="muted small center" id="today"></p>
+    <span id="orgName" hidden>{{ $orgName }}</span>
 
     <!-- Langkah 1: pilih layanan -->
     <section id="pick">
@@ -35,7 +38,6 @@
         <div class="ticket-cut"></div>
         <div class="ticket-meta">
           <div><span>Diambil</span><b id="tTime"></b></div>
-          <div><span>Di depan Anda</span><b id="tAhead"></b></div>
         </div>
         <div class="ticket-foot">Biarkan halaman ini terbuka — kami beri tahu saat nomor Anda dipanggil.</div>
       </div>
@@ -48,6 +50,13 @@
   </main>
 
   @include('antrian.partials.scripts')
-  <script src="{{ asset('js/client.js') }}?v=1"></script>
+  <script>
+    window.ANTRIAN_BRAND = {
+      logo: @json(asset(config('antrian.brand.logo'))),
+      title: @json(asset(config('antrian.brand.title_image'))),
+      date: @json(config('antrian.brand.event_date')),
+    };
+  </script>
+  <script src="{{ asset('js/client.js') }}?v=3"></script>
 </body>
 </html>

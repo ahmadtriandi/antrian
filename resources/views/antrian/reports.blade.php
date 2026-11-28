@@ -6,7 +6,7 @@
 </head>
 <body class="dash report-page">
   <header class="topbar">
-    <div class="brand"><span class="logo-mark sm">Q</span><span>{{ $orgName }}</span></div>
+    <div class="brand">@include('antrian.partials.logo')<span class="brand-divider"></span><span>{{ $orgName }}</span></div>
     <nav class="tabs">
       <a href="{{ route('dashboard') }}">Dashboard</a>
       <a href="{{ route('reports') }}" class="active">Laporan</a>
@@ -58,6 +58,6 @@
 
   <script>window.ANTRIAN_TODAY = @json($today);</script>
   <script src="{{ asset('js/common.js') }}?v=2"></script>
-  <script src="{{ asset('js/reports.js') }}?v=1"></script>
+  <script src="{{ asset('js/reports.js') }}?v=2"></script>
 </body>
 </html>

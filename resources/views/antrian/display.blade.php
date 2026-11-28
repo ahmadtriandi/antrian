@@ -12,8 +12,13 @@
     </div>
   </div>
 
+  <div class="d-frame">
   <header class="d-head">
-    <div class="d-brand"><span class="logo-mark">Q</span><span id="orgName">{{ $orgName }}</span></div>
+    <div class="d-brand">@include('antrian.partials.logo')<span id="orgName" hidden>{{ $orgName }}</span></div>
+    <div class="d-event">
+      <img src="{{ asset(config('antrian.brand.title_image')) }}" alt="{{ $orgName }}">
+      <span class="date-pill">{{ config('antrian.brand.event_date') }}</span>
+    </div>
     <div class="d-clock"><div id="clock"></div><div id="date"></div></div>
   </header>
 
@@ -27,8 +32,9 @@
   </main>
 
   <footer class="d-foot" id="dFoot"></footer>
+  </div>
 
   @include('antrian.partials.scripts')
-  <script src="{{ asset('js/display.js') }}?v=1"></script>
+  <script src="{{ asset('js/display.js') }}?v=3"></script>
 </body>
 </html>
