@@ -97,6 +97,8 @@ function renderTicket(t) {
   $('#tStatus').className = 'ticket-status ' + info.cls;
   $('#tTime').textContent = fmtTime(t.createdAt);
   $('#ticketCard').dataset.status = t.status;
+  fitText($('#tNumber'));
+  fitText($('#tStatus'), 12);
 
 }
 
@@ -118,6 +120,9 @@ async function takeTicket(serviceId) {
     taking = false;
   }
 }
+
+window.addEventListener('resize', () => { if (S) render(); });
+document.fonts?.ready.then(() => { if (S) render(); });
 
 $('#serviceList').addEventListener('click', (e) => {
   const card = e.target.closest('[data-service]');

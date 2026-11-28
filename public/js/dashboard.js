@@ -167,6 +167,7 @@ function renderOps() {
       })
       .join('') || '<div class="empty-card">Belum ada loket. Tambahkan di tab <b>Pengaturan</b>.</div>';
 
+  fitAll('.now-num');
   $('#waitCount').textContent = waiting.length;
   $('#skipCount').textContent = skipped.length;
 

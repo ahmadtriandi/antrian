@@ -53,6 +53,6 @@
       date: @json(config('antrian.brand.event_date')),
     };
   </script>
-  <script src="{{ asset('js/client.js') }}?v=4"></script>
+  <script src="{{ asset('js/client.js') }}?v=5"></script>
 </body>
 </html>

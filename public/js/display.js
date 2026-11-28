@@ -44,6 +44,8 @@ function render() {
     const active = cur && t && !wait && cur.ticketId === t.id ? ' active' : '';
     return `<div class="d-counter${active}"><div class="d-cname">${esc(c.name)}</div><div class="d-cnum">${esc(num)}</div></div>`;
   }).join('');
+  fitAll('#curNum, .d-cnum');
+  fitAll('#curTo', 16);
 
   $('#dFoot').innerHTML = S.services.map((s) => {
     const n = S.tickets.filter((t) => t.serviceId === s.id && t.status === 'waiting').length;
@@ -57,3 +59,7 @@ function tick() {
   $('#date').textContent = fmtDate(d);
 }
 tick(); setInterval(tick, 1000 * 15);
+
+let fitT;
+window.addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(render, 150); });
+document.fonts?.ready.then(render);

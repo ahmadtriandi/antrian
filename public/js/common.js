@@ -48,6 +48,27 @@ function toast(msg, type = 'info') {
   el._t = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
+/**
+ * Kecilkan ukuran huruf sampai teks muat dalam satu baris di wadahnya (tidak terpotong).
+ * Ukuran awal mengikuti CSS; hanya dikecilkan bila perlu.
+ */
+function fitText(el, min = 10) {
+  if (!el) return;
+  el.style.fontSize = '';
+  el.style.whiteSpace = '';
+  let size = parseFloat(getComputedStyle(el).fontSize);
+  let guard = 60;
+  while (guard-- > 0 && size > min && el.scrollWidth > el.clientWidth + 1) {
+    size = Math.max(min, size * 0.93);
+    el.style.fontSize = size + 'px';
+  }
+  // Masih tidak muat di ukuran terkecil: biarkan turun baris daripada terpotong
+  if (el.scrollWidth > el.clientWidth + 1) el.style.whiteSpace = 'normal';
+}
+function fitAll(selector, min) {
+  $$(selector).forEach((el) => fitText(el, min));
+}
+
 /** Angka ke kata bahasa Indonesia: 12 -> "dua belas" */
 function terbilang(n) {
   const s = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
