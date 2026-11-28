@@ -69,7 +69,7 @@ body {
 .client .client-head { margin-bottom: 14px; }
 .client .client-head .brand-logo { height: 46px; }
 .hero-banner { width: 100%; border-radius: 18px; display: block; box-shadow: var(--shadow); border: 4px solid var(--sky); }
-#today { margin: 10px 0 18px; }
+
 .client-title { color: var(--primary); font-size: 1.8rem; }
 .service-card { border-radius: 18px; border-color: var(--line); }
 .service-card:hover { border-color: var(--primary); }
@@ -158,3 +158,36 @@ body.display { background: var(--sky); color: var(--ink); padding: 1.6vh 1.4vw; 
 .d-brand .brand-logo { height: clamp(56px, 11vh, 120px); }
 .d-cname { white-space: nowrap; }
 .counter-card.flash { border-color: #f2b400; box-shadow: 0 0 0 4px rgba(242, 180, 0, .25); }
+
+/* ---------- Halaman HP: muat satu layar tanpa scroll ---------- */
+body.client { min-height: 100vh; min-height: 100dvh; }
+.client .client-wrap {
+  min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+  padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+  gap: clamp(8px, 1.8dvh, 16px);
+}
+.client .client-head { margin: 0; padding: 8px 12px; }
+.client .client-head .brand-logo { height: clamp(34px, 5.5dvh, 46px); }
+.client .client-head .date-pill { font-size: clamp(.8rem, 3.6vw, .95rem); padding: 5px 12px; }
+
+#pick { display: flex; flex-direction: column; gap: 6px; }
+#pick .client-title { font-size: clamp(1.35rem, 6vw, 1.8rem); margin: 4px 0 0; }
+#pick > p { margin: 0 0 4px; font-size: .9rem; }
+#pick .service-list { margin-top: 6px; gap: 10px; }
+.service-card { padding: clamp(10px, 1.8dvh, 18px) 14px; }
+.service-code { width: 48px; height: 48px; font-size: 1.3rem; }
+
+#ticketView:not([hidden]) { flex: 1; display: flex; flex-direction: column; gap: clamp(8px, 1.6dvh, 14px); min-height: 0; }
+.client .ticket { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.client .ticket-top { padding: clamp(10px, 1.6dvh, 16px) 18px; font-size: .95rem; }
+.client .ticket-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: clamp(10px, 2dvh, 24px) 14px; }
+.client .ticket-number { font-size: min(27vw, 15dvh); margin: .5dvh 0 1.4dvh; }
+.client .ticket-status { font-size: clamp(.9rem, 4vw, 1.05rem); text-align: center; }
+.client .ticket-status.called { background: var(--amber); color: #fff; animation: pulse-amber 1.4s ease-in-out infinite; padding: 10px 16px; font-size: clamp(1rem, 4.6vw, 1.2rem); }
+@keyframes pulse-amber { 50% { box-shadow: 0 0 0 8px rgba(184, 110, 0, .2); } }
+.client .ticket-meta { padding: clamp(8px, 1.4dvh, 16px) 20px 0; grid-template-columns: 1fr; }
+.client .ticket-meta div { grid-auto-flow: column; justify-content: space-between; align-items: baseline; }
+.client .ticket-foot { padding: 6px 20px clamp(10px, 1.6dvh, 18px); font-size: .8rem; }
+.client .actions { grid-template-columns: 1fr 1fr; margin: 0; gap: 10px; }
+.client .actions .btn { padding: 12px 10px; }
+.client .actions .btn.ghost { background: #fff; }

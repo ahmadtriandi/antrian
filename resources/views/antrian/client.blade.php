@@ -10,8 +10,6 @@
       @include('antrian.partials.logo')
       <div class="date-pill">{{ config('antrian.brand.event_date') }}</div>
     </header>
-    <img src="{{ asset(config('antrian.brand.banner')) }}" alt="{{ $orgName }}" class="hero-banner">
-    <p class="muted small center" id="today"></p>
     <span id="orgName" hidden>{{ $orgName }}</span>
 
     <!-- Langkah 1: pilih layanan -->
@@ -23,8 +21,6 @@
 
     <!-- Langkah 2: tiket digital -->
     <section id="ticketView" hidden>
-      <div id="calledBanner" class="called-banner" hidden></div>
-
       <div class="ticket" id="ticketCard">
         <div class="ticket-top">
           <span class="ticket-org" id="tOrg"></span>
@@ -39,12 +35,12 @@
         <div class="ticket-meta">
           <div><span>Diambil</span><b id="tTime"></b></div>
         </div>
-        <div class="ticket-foot">Biarkan halaman ini terbuka — kami beri tahu saat nomor Anda dipanggil.</div>
+        <div class="ticket-foot">Biarkan halaman ini terbuka, kami beri tahu saat dipanggil.</div>
       </div>
 
       <div class="actions">
-        <button class="btn primary block" id="btnDownload">Unduh tiket (gambar)</button>
-        <button class="btn ghost block" id="btnNew">Ambil antrian lain</button>
+        <button class="btn primary block" id="btnDownload">Unduh tiket</button>
+        <button class="btn ghost block" id="btnNew">Ambil lagi</button>
       </div>
     </section>
   </main>
@@ -57,6 +53,6 @@
       date: @json(config('antrian.brand.event_date')),
     };
   </script>
-  <script src="{{ asset('js/client.js') }}?v=3"></script>
+  <script src="{{ asset('js/client.js') }}?v=4"></script>
 </body>
 </html>

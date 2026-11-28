@@ -25,7 +25,6 @@ const aheadOf = (t) => S.tickets.filter((x) => x.serviceId === t.serviceId && x.
 function render() {
   if (!S) return;
   $('#orgName').textContent = S.settings.orgName;
-  $('#today').textContent = fmtDate();
   document.title = `Antrian — ${S.settings.orgName}`;
 
   const t = myTicket();
@@ -78,7 +77,7 @@ function statusInfo(t) {
         ? { cls: 'next', text: 'Anda berikutnya! Bersiap di dekat loket.' }
         : { cls: 'waiting', text: 'Menunggu dipanggil' };
     case 'called':
-      return { cls: 'called', text: `Silakan menuju ${counter ? counter.name : 'loket'} sekarang` };
+      return { cls: 'called', text: `Dipanggil! Silakan menuju ${counter ? counter.name : 'loket'}` };
     case 'skipped':
       return { cls: 'skipped', text: 'Nomor Anda sudah dipanggil tetapi Anda tidak hadir. Temui petugas agar dipanggil ulang.' };
     case 'done':
@@ -99,14 +98,6 @@ function renderTicket(t) {
   $('#tTime').textContent = fmtTime(t.createdAt);
   $('#ticketCard').dataset.status = t.status;
 
-  const banner = $('#calledBanner');
-  if (t.status === 'called') {
-    const c = counterOf(t.counterId);
-    banner.hidden = false;
-    banner.innerHTML = `<b>Nomor Anda dipanggil!</b><span>Silakan menuju <strong>${esc(c ? c.name : 'loket')}</strong></span>`;
-  } else {
-    banner.hidden = true;
-  }
 }
 
 async function takeTicket(serviceId) {
