@@ -42,6 +42,8 @@ class ParticipantController extends Controller
                 'nip' => $p->nip,
                 'name' => $p->name,
                 'ticket' => ($t = $tickets->get($p->id)) ? [
+                    'id' => $t->id,
+                    'today' => $t->date === $this->queue->today(),
                     'number' => $t->number,
                     'status' => $t->status,
                     'date' => $t->date,

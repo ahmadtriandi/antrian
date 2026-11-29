@@ -44,6 +44,7 @@ Route::prefix('api/admin')->middleware('auth')->controller(AdminQueueController:
     Route::post('/counters/{counter}/finish', 'finish');
     Route::post('/counters/{counter}/skip', 'skip');
     Route::post('/tickets/{ticket}/call', 'callTicket');
+    Route::post('/tickets/{ticket}/mark-skipped', 'markSkipped');
 
     Route::post('/counters', 'storeCounter');
     Route::put('/counters/{counter}', 'updateCounter');

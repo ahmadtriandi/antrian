@@ -74,6 +74,20 @@ class AdminQueueController extends Controller
         return $log ? response()->json($log->toPublic()) : $this->error('Tiket ini sudah selesai dilayani');
     }
 
+    /** Ubah tiket "Selesai" menjadi "Tidak hadir" (terlanjur ditandai selesai). */
+    public function markSkipped(Ticket $ticket): JsonResponse
+    {
+        if ($ticket->date !== $this->queue->today()) {
+            return $this->error('Hanya tiket hari ini yang bisa diubah');
+        }
+        if ($ticket->status !== 'done') {
+            return $this->error('Hanya tiket berstatus Selesai yang bisa diubah menjadi Tidak hadir');
+        }
+        $this->queue->markSkipped($ticket);
+
+        return response()->json(['ok' => true]);
+    }
+
     /* ---------------- Pengaturan loket ---------------- */
 
     public function storeCounter(Request $request): JsonResponse

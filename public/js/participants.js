@@ -32,7 +32,7 @@ const Participants = {
             <td class="mono">${esc(p.nip)}</td>
             <td>${esc(p.name)}</td>
             <td>${p.ticket
-              ? `<b class="t-num">${esc(p.ticket.number)}</b> <span class="tag st-${p.ticket.status}">${label[p.ticket.status] || p.ticket.status}</span>${p.ticket.counterName ? ` <small>${esc(p.ticket.counterName)}</small>` : ''}`
+              ? `<b class="t-num">${esc(p.ticket.number)}</b> <span class="tag st-${p.ticket.status}">${label[p.ticket.status] || p.ticket.status}</span>${p.ticket.counterName ? ` <small>${esc(p.ticket.counterName)}</small>` : ''}${p.ticket.status === 'done' && p.ticket.today ? ` <button class="btn xs amber" data-act="mark-skipped" data-id="${p.ticket.id}" data-num="${esc(p.ticket.number)}">Ubah ke tidak hadir</button>` : ''}`
               : '<span class="muted small">Belum ambil</span>'}</td>
             <td class="num"><button class="btn sm danger-ghost" data-pdel="${p.id}" data-name="${esc(p.name)}">Hapus</button></td>
           </tr>`).join('')}</tbody></table></div>`
@@ -60,6 +60,8 @@ const Participants = {
     return pickColumns(aoa);
   },
 };
+
+window.Participants = Participants; // dipakai dashboard.js saat tab Peserta dibuka
 
 /** CSV sederhana: deteksi pemisah (; , tab), dukung tanda kutip. Semua nilai tetap teks. */
 function parseCsv(text) {

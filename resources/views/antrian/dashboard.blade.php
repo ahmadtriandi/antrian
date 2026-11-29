@@ -158,8 +158,8 @@
   <div id="announceBar" class="announce-bar" hidden></div>
 
   @include('antrian.partials.scripts')
-  <script src="{{ asset('js/dashboard.js') }}?v=5"></script>
+  <script src="{{ asset('js/dashboard.js') }}?v=6"></script>
   <script src="{{ asset('vendor/xlsx.full.min.js') }}" defer></script>
-  <script src="{{ asset('js/participants.js') }}?v=2"></script>
+  <script src="{{ asset('js/participants.js') }}?v=4"></script>
 </body>
 </html>

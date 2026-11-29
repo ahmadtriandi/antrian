@@ -219,16 +219,26 @@ function renderOps() {
       })
       .join('') || '<p class="empty">Tidak ada nomor yang dilewati.</p>';
 
+  const stLabel = { waiting: 'Menunggu', called: 'Dipanggil', done: 'Selesai', skipped: 'Tidak hadir' };
+  const shown = new Set(); // tombol koreksi hanya di baris panggilan terakhir tiap tiket
   $('#callList').innerHTML =
     S.calls
-      .map(
-        (c) => `
+      .map((c) => {
+        const t = tk[c.ticketId];
+        const latest = t && !shown.has(t.id);
+        if (t) shown.add(t.id);
+        const fix = latest && t.status === 'done'
+          ? `<button class="btn xs amber" data-act="mark-skipped" data-id="${t.id}" data-num="${esc(t.number)}" title="Terlanjur ditandai selesai? Ubah menjadi Tidak hadir agar bisa dipanggil lagi">Ubah ke tidak hadir</button>`
+          : '';
+        return `
       <div class="call-row">
         <span class="q-num sm">${esc(c.number)}</span>
-        <span>→ ${esc(c.counterName)}${c.callCount > 1 ? ' <span class="tag">ulang ' + c.callCount + '×</span>' : ''}</span>
-        <small>${fmtTime(c.at)}</small>
-      </div>`
-      )
+        <span class="call-main">→ ${esc(c.counterName)}${c.callCount > 1 ? ' <span class="tag">ulang ' + c.callCount + '×</span>' : ''}
+          ${latest ? `<span class="tag st-${t.status}">${stLabel[t.status] || ''}</span>` : ''}
+          ${person(t || {}) ? `<small class="call-name">${esc(person(t).name)}</small>` : ''}</span>
+        <span class="call-side"><small>${fmtTime(c.at)}</small>${fix}</span>
+      </div>`;
+      })
       .join('') || '<p class="empty">Belum ada panggilan.</p>';
 }
 
@@ -306,6 +316,11 @@ document.addEventListener('click', async (e) => {
     } else if (act === 'call') {
       if (!picks[id]) throw new Error('Pilih loket terlebih dahulu');
       await admin('POST', `/tickets/${id}/call`, { counterId: Number(picks[id]) });
+    } else if (act === 'mark-skipped') {
+      if (!confirm(`Ubah nomor ${b.dataset.num} dari Selesai menjadi Tidak hadir? Nomor ini akan masuk daftar Tidak hadir dan bisa dipanggil lagi.`)) return;
+      await admin('POST', `/tickets/${id}/mark-skipped`);
+      toast(`Nomor ${b.dataset.num} dipindah ke daftar Tidak hadir`);
+      if (window.Participants && !$('#page-participants').hidden) Participants.load();
     } else if (act === 'del-service') {
       if (!confirm('Hapus layanan ini? Layanan tidak bisa dipilih lagi oleh pengunjung, tetapi riwayat tiketnya tetap tersimpan.')) return;
       await admin('DELETE', `/services/${id}`);

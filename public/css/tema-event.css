@@ -271,3 +271,11 @@ body.client { min-height: 100vh; min-height: 100dvh; }
 .field select { padding: 10px 12px; font-size: .95rem; border-radius: 10px; }
 @media (max-width: 900px) { .participant-grid { grid-template-columns: 1fr; } }
 .import-preview p, .import-result p { margin: 0; }
+
+/* Koreksi status di riwayat panggilan */
+.btn.xs { padding: 3px 9px; font-size: .75rem; border-radius: 8px; }
+.call-row { align-items: flex-start; }
+.call-main { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; flex: 1; min-width: 0; }
+.call-name { width: 100%; color: var(--muted); }
+.call-side { margin-left: auto; display: grid; justify-items: end; gap: 4px; flex: none; }
+.call-side small { margin: 0; }

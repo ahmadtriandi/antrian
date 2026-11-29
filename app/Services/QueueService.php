@@ -256,6 +256,32 @@ class QueueService
         return $closed;
     }
 
+    /**
+     * Koreksi: tiket yang terlanjur ditandai "Selesai" diubah menjadi "Tidak hadir",
+     * sehingga muncul lagi di daftar Tidak hadir dan bisa dipanggil ulang.
+     */
+    public function markSkipped(Ticket $ticket): bool
+    {
+        $changed = DB::transaction(function () use ($ticket) {
+            $ticket = Ticket::lockForUpdate()->findOrFail($ticket->id);
+            if ($ticket->status !== 'done') {
+                return false;
+            }
+            $ticket->status = 'skipped';
+            $ticket->finished_at = now();
+            $ticket->save();
+            Counter::where('current_ticket_id', $ticket->id)->update(['current_ticket_id' => null]);
+
+            return true;
+        });
+
+        if ($changed) {
+            $this->broadcastState();
+        }
+
+        return $changed;
+    }
+
     /** Hapus semua tiket hari ini; nomor mulai lagi dari 001. */
     public function resetToday(): void
     {
