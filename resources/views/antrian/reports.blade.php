@@ -57,7 +57,7 @@
   </main>
 
   <script>window.ANTRIAN_TODAY = @json($today);</script>
-  <script src="{{ asset('js/common.js') }}?v=2"></script>
+  <script src="{{ asset('js/common.js') }}?v=4"></script>
   <script src="{{ asset('js/reports.js') }}?v=2"></script>
 </body>
 </html>

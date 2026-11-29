@@ -155,11 +155,27 @@ class AdminQueueController extends Controller
 
     public function updateSettings(Request $request): JsonResponse
     {
-        $data = $request->validate(['orgName' => ['required', 'string', 'max:60']]);
-        Setting::put('org_name', trim($data['orgName']));
+        if ($request->has('ticketPrefix')) {
+            $request->merge(['ticketPrefix' => strtoupper(trim((string) $request->input('ticketPrefix')))]);
+        }
+        $data = $request->validate([
+            'orgName' => ['sometimes', 'required', 'string', 'max:60'],
+            'ticketPrefix' => ['sometimes', 'nullable', 'regex:/^[A-Z]{0,2}$/'],
+            'ticketLimit' => ['sometimes', 'in:event,day'],
+        ], ['ticketPrefix.regex' => 'Awalan nomor maksimal 2 huruf']);
+
+        if (isset($data['orgName'])) {
+            Setting::put('org_name', trim($data['orgName']));
+        }
+        if ($request->has('ticketPrefix')) {
+            Setting::put('ticket_prefix', $data['ticketPrefix'] ?? '');
+        }
+        if (isset($data['ticketLimit'])) {
+            Setting::put('ticket_limit', $data['ticketLimit']);
+        }
         $this->queue->broadcastState();
 
-        return response()->json(['orgName' => trim($data['orgName'])]);
+        return response()->json(['ok' => true]);
     }
 
     public function reset(): JsonResponse

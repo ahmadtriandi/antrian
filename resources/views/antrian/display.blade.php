@@ -36,6 +36,6 @@
   </div>
 
   @include('antrian.partials.scripts')
-  <script src="{{ asset('js/display.js') }}?v=5"></script>
+  <script src="{{ asset('js/display.js') }}?v=6"></script>
 </body>
 </html>

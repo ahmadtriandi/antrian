@@ -44,13 +44,15 @@ class ReportController extends Controller
         return response()->streamDownload(function () use ($from, $to, $serviceId, $labels, $fmtMin, $fmtTime) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM agar huruf terbaca benar di Excel
-            fputcsv($out, ['Tanggal', 'Nomor', 'Layanan', 'Status', 'Jam ambil', 'Jam dipanggil pertama', 'Jam selesai',
+            fputcsv($out, ['Tanggal', 'Nomor', 'NIP', 'Nama', 'Layanan', 'Status', 'Jam ambil', 'Jam dipanggil pertama', 'Jam selesai',
                 'Loket', 'Jumlah panggilan', 'Waktu tunggu (menit)', 'Lama layanan (menit)'], ';');
 
             foreach ($this->reports->ticketRows($from, $to, $serviceId) as $r) {
                 fputcsv($out, [
                     Carbon::parse($r->date)->format('d/m/Y'),
                     $r->number,
+                    $r->participant_nip !== null ? "\t" . $r->participant_nip : '', // tab: agar NIP panjang tidak dirusak Excel
+                    $r->participant_name,
                     $r->service_name,
                     $labels[$r->status] ?? $r->status,
                     $fmtTime($r->created_at),

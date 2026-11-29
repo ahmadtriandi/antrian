@@ -47,10 +47,13 @@ function render() {
   fitAll('#curNum, .d-cnum');
   fitAll('#curTo', 16);
 
-  $('#dFoot').innerHTML = S.services.map((s) => {
-    const n = S.tickets.filter((t) => t.serviceId === s.id && t.status === 'waiting').length;
-    return `<span><b>${esc(s.code)}</b> ${esc(s.name)} · ${n} menunggu</span>`;
-  }).join('');
+  const waiting = S.tickets.filter((t) => t.status === 'waiting').length;
+  const done = S.tickets.filter((t) => t.status === 'done').length;
+  $('#dFoot').innerHTML = `<span><b>${waiting}</b> peserta menunggu</span><span><b>${done}</b> selesai hari ini</span>` +
+    S.services.map((s) => {
+      const n = S.tickets.filter((t) => t.serviceId === s.id && t.status === 'waiting').length;
+      return n ? `<span><b>${esc(s.code)}</b> ${esc(s.name)} · ${n} menunggu</span>` : '';
+    }).join('');
 }
 
 function tick() {

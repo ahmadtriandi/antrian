@@ -105,6 +105,19 @@ jadi tidak ada nomor ganda atau satu nomor dipanggil dua loket sekaligus.
 Nomor otomatis mulai dari 001 setiap hari (zona waktu `ANTRIAN_TIMEZONE`); riwayat hari sebelumnya
 tetap tersimpan di tabel `tickets` dan `call_logs` untuk laporan.
 
+## Peserta (ambil tiket dengan NIP)
+
+- Halaman client meminta **NIP**. Hanya NIP yang terdaftar di tabel `participants` yang bisa mengambil tiket.
+- Satu peserta hanya mendapat **satu tiket** (aturan di Dashboard → Pengaturan: per event atau per hari).
+  Jika NIP yang sudah punya tiket dimasukkan lagi, tiket lamanya langsung ditampilkan.
+- Tiket tidak memilih layanan. Ruangan ditentukan petugas: **Panggil berikutnya** di kartu ruangan,
+  atau pilih ruangan di daftar *Menunggu* lalu **Panggil**. Ruangan tanpa pengaturan layanan melayani semua peserta.
+- **Dashboard → Peserta**: import Excel (.xlsx/.xls) atau CSV berkolom `NIP` dan `Nama`
+  (judul kolom dikenali otomatis; tanpa judul = kolom A & B), tambah/ubah satu peserta, cari, hapus.
+  Contoh file: `deploy/contoh-peserta.csv`.
+- Di Excel, **format kolom NIP sebagai Text** sebelum mengetik NIP. NIP panjang yang tersimpan sebagai angka
+  (tampil 1,98E+17) sudah rusak dan akan dilewati saat import.
+
 ## Laporan (`/reports`)
 
 Buka dari tombol **Laporan** di dashboard (wajib login).

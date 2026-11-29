@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Events\QueueUpdated;
 use App\Events\TicketCalled;
 use App\Models\CallLog;
+use App\Models\Participant;
 use App\Models\Counter;
 use App\Models\Service;
 use App\Models\Setting;
@@ -41,7 +42,7 @@ class QueueService
 
         return [
             'date' => $today,
-            'settings' => ['orgName' => $this->orgName()],
+            'settings' => ['orgName' => $this->orgName(), 'ticketLimit' => $this->ticketLimit(), 'ticketPrefix' => $this->ticketPrefix()],
             'services' => Service::orderBy('sort')->orderBy('code')->get()->map->toPublic()->values(),
             'counters' => Counter::with('services:id')->orderBy('id')->get()->map->toPublic()->values(),
             'tickets' => Ticket::where('date', $today)->orderBy('id')->get()->map->toPublic()->values(),
@@ -52,7 +53,7 @@ class QueueService
 
     public function aheadOf(Ticket $t): int
     {
-        return Ticket::where('service_id', $t->service_id)
+        return Ticket::when($t->service_id, fn ($q) => $q->where('service_id', $t->service_id), fn ($q) => $q->whereNull('service_id'))
             ->where('date', $t->date)
             ->where('status', 'waiting')
             ->where('seq', '<', $t->seq)
@@ -61,29 +62,78 @@ class QueueService
 
     /* ------------------------------------------------------------------ */
 
-    public function createTicket(Service $service): Ticket
+    /** Awalan nomor tiket (boleh kosong), mis. "A" -> A001. */
+    public function ticketPrefix(): string
     {
-        $ticket = DB::transaction(function () use ($service) {
-            // Kunci baris layanan agar dua orang tidak mendapat nomor yang sama
-            Service::whereKey($service->id)->lockForUpdate()->first();
-            $today = $this->today();
-            $seq = (int) Ticket::where('service_id', $service->id)->where('date', $today)->max('seq') + 1;
+        return (string) Setting::get('ticket_prefix', '');
+    }
 
-            return Ticket::create([
+    /** 'event' = satu tiket selama event, 'day' = satu tiket per hari. */
+    public function ticketLimit(): string
+    {
+        return Setting::get('ticket_limit', 'event') === 'day' ? 'day' : 'event';
+    }
+
+    /** Tiket milik peserta yang masih berlaku (sesuai aturan satu tiket). */
+    public function ticketOf(Participant $participant): ?Ticket
+    {
+        return Ticket::where('participant_id', $participant->id)
+            ->when($this->ticketLimit() === 'day', fn ($q) => $q->where('date', $this->today()))
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /**
+     * Ambil tiket untuk peserta. Jika peserta sudah punya tiket, tiket itu yang dikembalikan
+     * (tidak dibuat tiket kedua). Hasil: [Ticket, apakah baru dibuat].
+     *
+     * @return array{0: Ticket, 1: bool}
+     */
+    public function takeTicket(Participant $participant): array
+    {
+        [$ticket, $created] = DB::transaction(function () use ($participant) {
+            // Kunci peserta: mencegah dua tiket bila tombol ditekan berkali-kali
+            Participant::whereKey($participant->id)->lockForUpdate()->first();
+            if ($existing = $this->ticketOf($participant)) {
+                return [$existing, false];
+            }
+
+            // Kunci penomoran: mencegah dua peserta mendapat nomor yang sama
+            Setting::firstOrCreate(['key' => 'ticket_seq_lock']);
+            Setting::whereKey('ticket_seq_lock')->lockForUpdate()->first();
+
+            $today = $this->today();
+            $prefix = $this->ticketPrefix();
+            $seq = (int) Ticket::where('date', $today)->whereNull('service_id')->max('seq') + 1;
+
+            return [Ticket::create([
                 'uuid' => (string) Str::uuid(),
-                'service_id' => $service->id,
+                'participant_id' => $participant->id,
+                'service_id' => null,
                 'date' => $today,
                 'seq' => $seq,
-                'code' => $service->code,
-                'number' => $service->code . str_pad((string) $seq, 3, '0', STR_PAD_LEFT),
+                'code' => $prefix,
+                'number' => $prefix . str_pad((string) $seq, 3, '0', STR_PAD_LEFT),
                 'status' => 'waiting',
                 'call_count' => 0,
-            ]);
+            ]), true];
         });
 
-        $this->broadcastState();
+        if ($created) {
+            $this->broadcastState();
+        }
 
-        return $ticket;
+        return [$ticket, $created];
+    }
+
+    /** Nama & NIP peserta untuk tiket hari ini (khusus dashboard petugas). */
+    public function ticketPeople(): array
+    {
+        return Ticket::where('tickets.date', $this->today())
+            ->join('participants', 'participants.id', '=', 'tickets.participant_id')
+            ->get(['tickets.id', 'participants.nip', 'participants.name'])
+            ->mapWithKeys(fn ($r) => [$r->id => ['nip' => $r->nip, 'name' => $r->name]])
+            ->all();
     }
 
     /**
@@ -149,7 +199,11 @@ class QueueService
         for ($attempt = 0; $attempt < 5; $attempt++) {
             $next = Ticket::where('date', $this->today())
                 ->where('status', 'waiting')
-                ->whereIn('service_id', $serviceIds)
+                // Tiket peserta tidak punya layanan: bisa dipanggil semua ruangan.
+                // Ruangan yang tidak diatur layanannya melayani semua tiket.
+                ->when($serviceIds->isNotEmpty(), fn ($q) => $q->where(
+                    fn ($w) => $w->whereNull('service_id')->orWhereIn('service_id', $serviceIds)
+                ))
                 ->orderBy('id')
                 ->first();
 

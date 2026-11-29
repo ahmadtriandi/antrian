@@ -10,6 +10,7 @@
       <div class="brand">@include('antrian.partials.logo')<span class="brand-divider"></span><span id="orgName">{{ $orgName }}</span></div>
       <nav class="tabs">
         <button data-tab="ops" class="active">Operasional</button>
+        <button data-tab="participants">Peserta</button>
         <button data-tab="settings">Pengaturan</button>
       </nav>
       <div class="top-actions">
@@ -56,6 +57,44 @@
       </section>
     </main>
 
+    <!-- Peserta -->
+    <main id="page-participants" class="page" hidden>
+      <section class="stats" id="pStats"></section>
+
+      <div class="participant-grid">
+        <div class="panel">
+          <h3>Import peserta</h3>
+          <p class="panel-note">File Excel (.xlsx / .xls) atau CSV dengan kolom <b>NIP</b> dan <b>Nama</b>. NIP yang sudah ada akan diperbarui namanya.
+            <a href="#" id="templateBtn">Unduh contoh file</a></p>
+          <input type="file" id="importFile" accept=".xlsx,.xls,.csv" class="file-input">
+          <div id="importPreview" class="import-preview" hidden></div>
+          <button class="btn primary" id="importBtn" disabled>Import</button>
+          <div id="importResult" class="import-result" hidden></div>
+        </div>
+
+        <div class="panel">
+          <h3>Tambah / ubah satu peserta</h3>
+          <form id="pForm" class="stack-form flat">
+            <input name="nip" placeholder="NIP" maxlength="30" required>
+            <input name="name" placeholder="Nama lengkap" maxlength="100" required>
+            <button class="btn primary">Simpan peserta</button>
+          </form>
+          <div class="danger-inline">
+            <button class="btn sm danger-ghost" id="pDeleteAll" type="button">Hapus semua peserta</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Daftar peserta</h3>
+          <input id="pSearch" type="search" placeholder="Cari NIP atau nama" class="p-search">
+        </div>
+        <div id="pList"></div>
+        <div class="pager" id="pPager"></div>
+      </div>
+    </main>
+
     <!-- Pengaturan -->
     <main id="page-settings" class="page" hidden>
       <div class="settings-grid">
@@ -87,9 +126,22 @@
         </div>
 
         <div class="panel">
-          <h3>Instansi</h3>
-          <form id="orgForm" class="row-form">
-            <input id="orgInput" maxlength="60" placeholder="Nama instansi" required>
+          <h3>Event &amp; tiket</h3>
+          <form id="orgForm" class="stack-form flat">
+            <label class="field">Nama event / instansi
+              <input id="orgInput" maxlength="60" placeholder="Nama event" required>
+            </label>
+            <div class="grid-2">
+              <label class="field">Awalan nomor
+                <input id="prefixInput" maxlength="2" placeholder="kosong = 001">
+              </label>
+              <label class="field">Aturan tiket
+                <select id="limitInput">
+                  <option value="event">1 tiket per peserta selama event</option>
+                  <option value="day">1 tiket per peserta per hari</option>
+                </select>
+              </label>
+            </div>
             <button class="btn primary">Simpan</button>
           </form>
         </div>
@@ -106,6 +158,8 @@
   <div id="announceBar" class="announce-bar" hidden></div>
 
   @include('antrian.partials.scripts')
-  <script src="{{ asset('js/dashboard.js') }}?v=4"></script>
+  <script src="{{ asset('js/dashboard.js') }}?v=5"></script>
+  <script src="{{ asset('vendor/xlsx.full.min.js') }}" defer></script>
+  <script src="{{ asset('js/participants.js') }}?v=2"></script>
 </body>
 </html>

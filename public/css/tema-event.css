@@ -230,3 +230,44 @@ body.client { min-height: 100vh; min-height: 100dvh; }
 .d-cnum { font-size: clamp(1.6rem, min(4.4vw, 7.5vh), 4.6rem); }
 .d-counters { grid-auto-rows: min-content; }
 .d-counters { grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+
+/* ---------- Form NIP ---------- */
+.nip-view:not([hidden]) { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.nip-card {
+  background: #fff; border-radius: 22px; border: 4px solid var(--sky); box-shadow: var(--shadow);
+  padding: clamp(16px, 3dvh, 28px) 20px; display: grid; gap: 10px; text-align: center;
+}
+.nip-title-img { width: min(100%, 320px); height: auto; justify-self: center; margin-bottom: 4px; }
+.nip-card .client-title { margin: 0; overflow-wrap: anywhere; }
+.nip-card p { margin: 0; }
+.nip-card input {
+  font-size: 1.4rem; text-align: center; letter-spacing: .06em; padding: 14px; border-radius: 14px;
+  border: 2px solid var(--line); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.nip-card input:focus { border-color: var(--primary); outline: none; }
+.nip-card .form-error { min-height: 1.2em; font-size: .9rem; }
+#confirmView .client-title { font-size: clamp(1.4rem, 7vw, 2rem); }
+.client .ticket-top { gap: 4px 12px; }
+.client .ticket-top .ticket-org { font-style: italic; font-weight: 800; }
+
+/* ---------- Tab peserta ---------- */
+.participant-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; margin-bottom: 16px; align-items: start; }
+.participant-grid .panel { display: grid; gap: 12px; }
+.file-input { padding: 10px; border: 2px dashed var(--line); border-radius: 12px; background: var(--cloud); width: 100%; }
+.import-preview, .import-result { background: var(--cloud); border-radius: 12px; padding: 12px; font-size: .88rem; display: grid; gap: 8px; }
+.import-result ul { margin: 0; padding-left: 18px; }
+.rtable.mini td, .rtable.mini th { padding: 4px 6px; }
+.mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
+.t-num { color: var(--primary); font-style: italic; font-weight: 800; }
+.tag.st-waiting { background: var(--primary-soft); color: var(--primary); }
+.tag.st-called { background: var(--amber-soft); color: var(--amber); }
+.tag.st-done { background: var(--green-soft); color: var(--green); }
+.tag.st-skipped { background: var(--red-soft); color: var(--red); }
+.p-search { width: min(320px, 60%); }
+.pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+.danger-inline { border-top: 1px solid var(--line); padding-top: 10px; }
+.stack-form.flat { margin-top: 6px; padding-top: 0; border-top: 0; }
+.field { display: grid; gap: 4px; font-size: .82rem; color: var(--muted); font-weight: 600; text-align: left; }
+.field select { padding: 10px 12px; font-size: .95rem; border-radius: 10px; }
+@media (max-width: 900px) { .participant-grid { grid-template-columns: 1fr; } }
+.import-preview p, .import-result p { margin: 0; }

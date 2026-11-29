@@ -36,6 +36,7 @@ class ReportService
             ->leftJoinSub($firstCall, 'fc', 'fc.ticket_id', '=', 'tickets.id')
             ->leftJoin('services', 'services.id', '=', 'tickets.service_id')
             ->leftJoin('counters', 'counters.id', '=', 'tickets.counter_id')
+            ->leftJoin('participants', 'participants.id', '=', 'tickets.participant_id')
             ->whereBetween('tickets.date', [$from, $to])
             ->when($serviceId, fn ($q) => $q->where('tickets.service_id', $serviceId))
             ->orderBy('tickets.id')
@@ -44,6 +45,7 @@ class ReportService
                 'services.name as service_name', 'tickets.counter_id', 'counters.name as counter_name',
                 'tickets.status', 'tickets.call_count', 'tickets.created_at', 'fc.first_called_at',
                 'tickets.called_at', 'tickets.finished_at',
+                'participants.nip as participant_nip', 'participants.name as participant_name',
             ])
             ->selectRaw('TIMESTAMPDIFF(SECOND, tickets.created_at, fc.first_called_at) AS wait_sec')
             ->selectRaw('TIMESTAMPDIFF(SECOND, tickets.called_at, tickets.finished_at) AS service_sec')
@@ -102,7 +104,7 @@ class ReportService
             }
 
             $s = &$services[$r->service_id];
-            $s ??= $blank($r->service_name ?? 'Layanan terhapus');
+            $s ??= $blank($r->service_id ? ($r->service_name ?? 'Layanan terhapus') : 'Antrean peserta');
             $s['total']++;
             if (in_array($r->status, ['done', 'skipped'], true)) {
                 $s[$r->status]++;

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AntrianPageController;
 use App\Http\Controllers\Api\AdminQueueController;
+use App\Http\Controllers\Api\ParticipantController;
 use App\Http\Controllers\Api\PublicQueueController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,7 @@ Route::middleware('auth')->group(function () {
 */
 Route::prefix('api')->group(function () {
     Route::get('/state', [PublicQueueController::class, 'state']);
+    Route::post('/check-nip', [PublicQueueController::class, 'check'])->middleware('throttle:30,1');
     Route::post('/tickets', [PublicQueueController::class, 'store'])->middleware('throttle:20,1');
     Route::get('/tickets/{ticket:uuid}', [PublicQueueController::class, 'show']);
 });
@@ -52,4 +54,16 @@ Route::prefix('api/admin')->middleware('auth')->controller(AdminQueueController:
 
     Route::put('/settings', 'updateSettings');
     Route::post('/reset', 'reset');
+});
+
+/*
+| Peserta (wajib login)
+*/
+Route::prefix('api/admin/participants')->middleware('auth')->controller(ParticipantController::class)->group(function () {
+    Route::get('/', 'index');
+    Route::post('/', 'store');
+    Route::post('/import', 'import');
+    Route::get('/people', 'people');
+    Route::post('/delete-all', 'destroyAll');
+    Route::delete('/{participant}', 'destroy');
 });

@@ -8,9 +8,25 @@ let pendingListRender = false;
 
 Sound.enabled = localStorage.getItem('antrian_sound') !== '0';
 
+let PEOPLE = {}; // ticketId -> { nip, name }
+let peopleT;
+async function loadPeople() {
+  try {
+    PEOPLE = await api('GET', '/api/admin/participants/people');
+    render();
+  } catch (e) { /* abaikan: dicoba lagi saat data berubah */ }
+}
+const person = (t) => PEOPLE[t.id] || null;
+// Ruangan tanpa pengaturan layanan melayani semua tiket; tiket peserta (tanpa layanan) bisa ke semua ruangan
+const serves = (c, t) => !t.serviceId || !c.serviceIds.length || c.serviceIds.includes(t.serviceId);
+
 Realtime.start({
   state(s) {
     S = s;
+    if (s.tickets.some((t) => !PEOPLE[t.id])) {
+      clearTimeout(peopleT);
+      peopleT = setTimeout(loadPeople, 150);
+    }
     render();
   },
   call(c) {
@@ -100,8 +116,8 @@ if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschang
 $$('.tabs button').forEach((b) =>
   b.addEventListener('click', () => {
     $$('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
-    $('#page-ops').hidden = b.dataset.tab !== 'ops';
-    $('#page-settings').hidden = b.dataset.tab !== 'settings';
+    $$('main.page').forEach((pg) => (pg.hidden = pg.id !== 'page-' + b.dataset.tab));
+    if (b.dataset.tab === 'participants' && window.Participants) Participants.load();
   })
 );
 
@@ -123,13 +139,9 @@ function renderOps() {
 
   // Statistik
   $('#stats').innerHTML =
-    S.services
-      .map((s) => {
-        const n = waiting.filter((t) => t.serviceId === s.id).length;
-        return `<div class="stat"><span class="stat-code">${esc(s.code)}</span><div><div class="stat-num">${n}</div><div class="stat-label">menunggu · ${esc(s.name)}</div></div></div>`;
-      })
-      .join('') +
-    `<div class="stat plain"><div><div class="stat-num">${done}</div><div class="stat-label">selesai dilayani</div></div></div>
+    `<div class="stat"><div><div class="stat-num">${waiting.length}</div><div class="stat-label">menunggu dipanggil</div></div></div>
+     <div class="stat plain"><div><div class="stat-num">${S.tickets.filter((t) => t.status === 'called').length}</div><div class="stat-label">sedang dipanggil / dilayani</div></div></div>
+     <div class="stat plain"><div><div class="stat-num">${done}</div><div class="stat-label">selesai dilayani</div></div></div>
      <div class="stat plain"><div><div class="stat-num">${skipped.length}</div><div class="stat-label">tidak hadir</div></div></div>
      <div class="stat plain"><div><div class="stat-num">${S.tickets.length}</div><div class="stat-label">total tiket hari ini</div></div></div>`;
 
@@ -138,12 +150,12 @@ function renderOps() {
     S.counters
       .map((c) => {
         const cur = c.currentTicketId && tk[c.currentTicketId];
-        const nWait = waiting.filter((t) => c.serviceIds.includes(t.serviceId)).length;
+        const nWait = waiting.filter((t) => serves(c, t)).length;
         const chips =
           c.serviceIds
             .filter((id) => svc[id])
             .map((id) => `<span class="chip">${esc(svc[id].code)} · ${esc(svc[id].name)}</span>`)
-            .join('') || '<span class="chip warn">Belum ada layanan</span>';
+            .join('') || '<span class="chip">Semua peserta</span>';
         const flash = flashUntil[c.id] > Date.now() ? ' flash' : '';
         return `
         <article class="counter-card${cur ? ' busy' : ''}${flash}">
@@ -151,7 +163,7 @@ function renderOps() {
           <div class="now">
             <div class="now-label">${cur ? 'Sedang dipanggil / dilayani' : 'Loket kosong'}</div>
             <div class="now-num">${cur ? esc(cur.number) : '—'}</div>
-            <div class="now-meta">${cur ? `${esc(svc[cur.serviceId]?.name || '')} · dipanggil ${fmtTime(cur.calledAt)} · ${cur.callCount}× panggil` : `${nWait} nomor menunggu`}</div>
+            <div class="now-meta">${cur ? `${esc(person(cur)?.name || svc[cur.serviceId]?.name || '')}<br>dipanggil ${fmtTime(cur.calledAt)} · ${cur.callCount}× panggil` : `${nWait} nomor menunggu`}</div>
           </div>
           <div class="counter-actions">
             <button class="btn primary block lg" data-act="next" data-id="${c.id}" ${nWait ? '' : 'disabled'}>
@@ -186,7 +198,7 @@ function renderOps() {
         (t) => `
       <div class="q-row">
         <span class="q-num">${esc(t.number)}</span>
-        <div class="q-info"><b>${esc(svc[t.serviceId]?.name || '-')}</b><small>Ambil ${fmtTime(t.createdAt)}</small></div>
+        <div class="q-info"><b>${esc(person(t)?.name || svc[t.serviceId]?.name || '-')}</b><small>${person(t) ? 'NIP ' + esc(person(t).nip) + ' · ' : ''}Ambil ${fmtTime(t.createdAt)}</small></div>
         <div class="q-act">${counterSelect(t)}<button class="btn sm" data-act="call" data-id="${t.id}">Panggil</button></div>
       </div>`
       )
@@ -201,7 +213,7 @@ function renderOps() {
         return `
       <div class="q-row skipped">
         <span class="q-num">${esc(t.number)}</span>
-        <div class="q-info"><b>${esc(svc[t.serviceId]?.name || '-')}</b><small>Tidak hadir ${fmtTime(t.finishedAt)}${last ? ' di ' + esc(last.name) : ''} · ${t.callCount}× dipanggil</small></div>
+        <div class="q-info"><b>${esc(person(t)?.name || svc[t.serviceId]?.name || '-')}</b><small>${person(t) ? 'NIP ' + esc(person(t).nip) + ' · ' : ''}Tidak hadir ${fmtTime(t.finishedAt)}${last ? ' di ' + esc(last.name) : ''} · ${t.callCount}× dipanggil</small></div>
         <div class="q-act">${counterSelect(t)}<button class="btn sm amber" data-act="call" data-id="${t.id}">Panggil lagi</button></div>
       </div>`;
       })
@@ -221,7 +233,7 @@ function renderOps() {
 }
 
 function counterSelect(t) {
-  const eligible = S.counters.filter((c) => c.serviceIds.includes(t.serviceId));
+  const eligible = S.counters.filter((c) => serves(c, t));
   let sel = picks[t.id];
   if (!S.counters.some((c) => c.id === sel)) {
     sel = (t.counterId && S.counters.some((c) => c.id === t.counterId) && t.counterId) || eligible[0]?.id || S.counters[0]?.id;
@@ -235,6 +247,8 @@ function counterSelect(t) {
 
 function renderSettings() {
   if (document.activeElement !== $('#orgInput')) $('#orgInput').value = S.settings.orgName;
+  if (document.activeElement !== $('#prefixInput')) $('#prefixInput').value = S.settings.ticketPrefix || '';
+  if (document.activeElement !== $('#limitInput')) $('#limitInput').value = S.settings.ticketLimit || 'event';
 
   const sSig = JSON.stringify(S.services);
   const cSig = JSON.stringify([S.services.map((s) => s.id + s.code + s.name), S.counters.map((c) => [c.id, c.name, c.serviceIds])]);
@@ -363,9 +377,13 @@ $('#serviceForm').addEventListener('submit', async (e) => {
 $('#orgForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   try {
-    await admin('PUT', '/settings', { orgName: $('#orgInput').value });
+    await admin('PUT', '/settings', {
+      orgName: $('#orgInput').value,
+      ticketPrefix: $('#prefixInput').value,
+      ticketLimit: $('#limitInput').value,
+    });
     $('#orgInput').blur();
-    toast('Nama instansi disimpan');
+    toast('Pengaturan disimpan');
   } catch (err) {
     toast(err.message, 'error');
   }

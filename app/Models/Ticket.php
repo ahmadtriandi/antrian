@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Ticket extends Model
 {
     protected $fillable = [
-        'uuid', 'service_id', 'date', 'seq', 'code', 'number', 'status',
+        'uuid', 'participant_id', 'service_id', 'date', 'seq', 'code', 'number', 'status',
         'counter_id', 'call_count', 'called_at', 'finished_at',
     ];
 
@@ -27,6 +27,11 @@ class Ticket extends Model
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class)->withTrashed();
+    }
+
+    public function participant(): BelongsTo
+    {
+        return $this->belongsTo(Participant::class);
     }
 
     public function counter(): BelongsTo

@@ -85,7 +85,8 @@ function terbilang(n) {
 /** Kalimat yang diucapkan: "Nomor antrian, A, dua belas. Silakan menuju, loket satu." */
 function callText(call) {
   const counter = String(call.counterName).replace(/\d+/g, (m) => ' ' + terbilang(+m) + ' ');
-  return `Nomor antrian, ${call.code}, ${terbilang(call.seq)}. Silakan menuju, ${counter}.`;
+  const code = call.code ? `${call.code}, ` : '';
+  return `Nomor antrian, ${code}${terbilang(call.seq)}. Silakan menuju, ${counter}.`;
 }
 
 /**

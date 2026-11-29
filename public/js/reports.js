@@ -111,7 +111,7 @@ function render() {
 
     <section class="table-grid">
       ${table('Per layanan', ['Layanan', 'Tiket', 'Dilayani', 'Tidak hadir', 'Rata-rata tunggu', 'Rata-rata layanan'],
-        R.services.map((x) => [esc(x.name), num(x.total), num(x.done), `${num(x.skipped)} <small>${pct(x.noShowPct)}</small>`, dur(x.avgWaitMin), dur(x.avgServiceMin)]), '', 'wide')}
+        R.services.filter((x) => x.total > 0).map((x) => [esc(x.name), num(x.total), num(x.done), `${num(x.skipped)} <small>${pct(x.noShowPct)}</small>`, dur(x.avgWaitMin), dur(x.avgServiceMin)]), '', 'wide')}
       ${table('Per loket', ['Loket', 'Dilayani', 'Tidak hadir', 'Rata-rata layanan'],
         R.counters.map((x) => [esc(x.name), num(x.done), num(x.skipped), dur(x.avgServiceMin)]))}
       ${table('Per petugas', ['Petugas', 'Tiket dipanggil', 'Total panggilan'],

@@ -1,9 +1,10 @@
-/* Halaman client: pilih layanan, ambil tiket, pantau status, unduh tiket */
-const KEY = 'antrian_ticket_v2'; // disimpan: { uuid, id, date }
+/* Halaman client: masukkan NIP -> ambil tiket -> pantau status -> unduh tiket */
+const KEY = 'antrian_ticket_v3'; // disimpan di HP: { uuid, id, date, nip, name }
 let S = null;
 let mine = JSON.parse(localStorage.getItem(KEY) || 'null');
-let myId = mine ? mine.id : null;
-let taking = false;
+let fetched = null; // data tiket dari server (dipakai bila tiket bukan dari hari ini)
+let pending = null; // peserta yang sedang konfirmasi { nip, name }
+let busy = false;
 
 Realtime.start({
   state(s) {
@@ -11,132 +12,151 @@ Realtime.start({
     render();
   },
   call(c) {
-    if (c.ticketId !== myId) return;
+    if (!mine || c.ticketId !== mine.id) return;
     Sound.chime();
     if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400]);
   },
 });
 
-const svcOf = (id) => S.services.find((s) => s.id === id);
-const counterOf = (id) => S.counters.find((c) => c.id === id);
-const myTicket = () => (S && myId ? S.tickets.find((t) => t.id === myId) : null);
-const aheadOf = (t) => S.tickets.filter((x) => x.serviceId === t.serviceId && x.status === 'waiting' && x.seq < t.seq).length;
+const counterOf = (id) => (S ? S.counters.find((c) => c.id === id) : null);
+const liveTicket = () => (S && mine ? S.tickets.find((t) => t.id === mine.id) : null);
+const myTicket = () => liveTicket() || fetched;
+const aheadOf = (t) => (S ? S.tickets.filter((x) => !x.serviceId === !t.serviceId && x.status === 'waiting' && x.seq < t.seq).length : 0);
 
-function render() {
-  if (!S) return;
-  $('#orgName').textContent = S.settings.orgName;
-  document.title = `Antrian — ${S.settings.orgName}`;
-
-  const t = myTicket();
-  if (myId && (!t || mine.date !== S.date)) {
-    // tiket kemarin / sudah direset
-    localStorage.removeItem(KEY);
-    mine = null;
-    myId = null;
-  }
-  $('#pick').hidden = !!t;
-  $('#ticketView').hidden = !t;
-  t ? renderTicket(t) : renderServices();
+function saveMine(t) {
+  mine = { uuid: t.uuid, id: t.id, date: t.date, nip: t.participant.nip, name: t.participant.name };
+  fetched = t;
+  localStorage.setItem(KEY, JSON.stringify(mine));
+}
+function clearMine() {
+  mine = null;
+  fetched = null;
+  localStorage.removeItem(KEY);
 }
 
-function renderServices() {
-  const html = S.services
-    .map((s) => {
-      const waiting = S.tickets.filter((t) => t.serviceId === s.id && t.status === 'waiting').length;
-      const counters = S.counters.filter((c) => c.serviceIds.includes(s.id)).map((c) => c.name);
-      const nowServing = S.counters
-        .filter((c) => c.serviceIds.includes(s.id) && c.currentTicketId)
-        .map((c) => S.tickets.find((t) => t.id === c.currentTicketId))
-        .filter((t) => t && t.serviceId === s.id)
-        .map((t) => t.number);
-      return `
-      <button class="service-card" data-service="${esc(s.id)}">
-        <span class="service-code">${esc(s.code)}</span>
-        <span class="service-info">
-          <b>${esc(s.name)}</b>
-          <small>${esc(s.desc || '')}</small>
-          <span class="service-meta">
-            <span>${waiting} orang menunggu</span>
-            ${nowServing.length ? `<span>Sedang dilayani: ${esc(nowServing.join(', '))}</span>` : ''}
-            ${counters.length ? `<span>${esc(counters.join(', '))}</span>` : '<span class="warn-text">Loket belum dibuka</span>'}
-          </span>
-        </span>
-        <span class="service-go">Ambil</span>
-      </button>`;
-    })
-    .join('');
-  $('#serviceList').innerHTML = html || '<p class="empty">Belum ada layanan yang tersedia.</p>';
+// Tiket yang tersimpan di HP: muat ulang dari server (bisa tiket hari sebelumnya)
+if (mine) {
+  api('GET', '/api/tickets/' + encodeURIComponent(mine.uuid))
+    .then((t) => { saveMine(t); render(); })
+    .catch((e) => { if (e.status === 404) { clearMine(); render(); } });
+}
+
+function show(view) {
+  ['nipView', 'confirmView', 'ticketView'].forEach((v) => ($('#' + v).hidden = v !== view));
+}
+
+function render() {
+  if (S) document.title = `Antrian — ${S.settings.orgName}`;
+  const t = mine ? myTicket() : null;
+  if (t) {
+    show('ticketView');
+    renderTicket(t);
+  } else if (pending) {
+    show('confirmView');
+    $('#cName').textContent = pending.name;
+    $('#cNip').textContent = 'NIP ' + pending.nip;
+  } else {
+    show('nipView');
+  }
 }
 
 function statusInfo(t) {
-  const ahead = aheadOf(t);
+  const today = S ? S.date : null;
   const counter = counterOf(t.counterId);
+  const counterName = counter ? counter.name : t.counterName || 'loket';
+  if (t.date && today && t.date !== today && t.status !== 'done') {
+    return { cls: 'skipped', text: `Tiket tanggal ${fmtDay(t.date)}. Hubungi panitia.` };
+  }
   switch (t.status) {
     case 'waiting':
-      return ahead === 0
-        ? { cls: 'next', text: 'Anda berikutnya! Bersiap di dekat loket.' }
+      return aheadOf(t) === 0
+        ? { cls: 'next', text: 'Anda berikutnya! Bersiap di dekat ruangan.' }
         : { cls: 'waiting', text: 'Menunggu dipanggil' };
     case 'called':
-      return { cls: 'called', text: `Dipanggil! Silakan menuju ${counter ? counter.name : 'loket'}` };
+      return { cls: 'called', text: `Dipanggil! Silakan menuju ${counterName}` };
     case 'skipped':
-      return { cls: 'skipped', text: 'Nomor Anda sudah dipanggil tetapi Anda tidak hadir. Temui petugas agar dipanggil ulang.' };
+      return { cls: 'skipped', text: 'Anda tidak hadir saat dipanggil. Temui panitia.' };
     case 'done':
-      return { cls: 'done', text: 'Layanan selesai. Terima kasih!' };
+      return { cls: 'done', text: 'Selesai. Terima kasih!' };
     default:
       return { cls: '', text: '' };
   }
 }
+const fmtDay = (d) => new Date(d + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long' });
 
 function renderTicket(t) {
-  const svc = svcOf(t.serviceId);
   const info = statusInfo(t);
-  $('#tOrg').textContent = S.settings.orgName;
-  $('#tService').textContent = svc ? svc.name : '';
+  $('#tName').textContent = mine.name;
+  $('#tNip').textContent = 'NIP ' + mine.nip;
   $('#tNumber').textContent = t.number;
   $('#tStatus').textContent = info.text;
   $('#tStatus').className = 'ticket-status ' + info.cls;
-  $('#tTime').textContent = fmtTime(t.createdAt);
+  $('#tTime').textContent = (S && t.date && t.date !== S.date ? fmtDay(t.date) + ', ' : '') + fmtTime(t.createdAt);
   $('#ticketCard').dataset.status = t.status;
   fitText($('#tNumber'));
   fitText($('#tStatus'), 12);
-
 }
 
-async function takeTicket(serviceId) {
-  if (taking) return;
-  taking = true;
+/* ---------- Langkah 1: cek NIP ---------- */
+$('#nipForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (busy) return;
+  const nip = $('#nipInput').value.trim();
+  if (!nip) return;
+  busy = true;
+  $('#nipBtn').disabled = true;
+  $('#nipErr').textContent = '';
   Sound.unlock(); // klik ini membuka izin suara untuk notifikasi nanti
   try {
-    const t = await api('POST', '/api/tickets', { serviceId });
-    myId = t.id;
-    mine = { uuid: t.uuid, id: t.id, date: S.date };
-    localStorage.setItem(KEY, JSON.stringify(mine));
-    if (!S.tickets.some((x) => x.id === t.id)) S.tickets.push(t);
+    const r = await api('POST', '/api/check-nip', { nip });
+    if (r.ticket) {
+      // Sudah pernah ambil tiket: langsung tampilkan tiketnya
+      saveMine(r.ticket);
+      pending = null;
+    } else {
+      pending = r.participant;
+    }
     render();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  } catch (e) {
-    toast(e.message, 'error');
+  } catch (err) {
+    $('#nipErr').textContent = err.message;
   } finally {
-    taking = false;
+    busy = false;
+    $('#nipBtn').disabled = false;
   }
-}
+});
 
-window.addEventListener('resize', () => { if (S) render(); });
-document.fonts?.ready.then(() => { if (S) render(); });
+/* ---------- Langkah 2: ambil tiket ---------- */
+$('#takeBtn').addEventListener('click', async () => {
+  if (busy || !pending) return;
+  busy = true;
+  $('#takeBtn').disabled = true;
+  $('#takeErr').textContent = '';
+  try {
+    const t = await api('POST', '/api/tickets', { nip: pending.nip });
+    saveMine(t);
+    pending = null;
+    render();
+    if (!t.created) toast('Anda sudah memiliki tiket ini sebelumnya');
+  } catch (err) {
+    $('#takeErr').textContent = err.message;
+  } finally {
+    busy = false;
+    $('#takeBtn').disabled = false;
+  }
+});
 
-$('#serviceList').addEventListener('click', (e) => {
-  const card = e.target.closest('[data-service]');
-  if (card) takeTicket(Number(card.dataset.service));
+$('#backBtn').addEventListener('click', () => {
+  pending = null;
+  $('#nipInput').value = '';
+  render();
+  $('#nipInput').focus();
 });
 
 $('#btnNew').addEventListener('click', () => {
-  const t = myTicket();
-  if (t && (t.status === 'waiting' || t.status === 'called')) {
-    if (!confirm('Tiket ini masih aktif. Tetap ambil nomor baru? (Tiket lama tidak hilang, simpan gambarnya bila perlu.)')) return;
-  }
-  localStorage.removeItem(KEY);
-  mine = null;
-  myId = null;
+  if (!confirm('Keluar dari tiket ini dan masukkan NIP lain? Tiket Anda tetap tersimpan dan bisa dibuka lagi dengan memasukkan NIP.')) return;
+  clearMine();
+  pending = null;
+  $('#nipInput').value = '';
   render();
 });
 
@@ -144,6 +164,10 @@ $('#btnDownload').addEventListener('click', () => {
   const t = myTicket();
   if (t) downloadTicket(t);
 });
+
+window.addEventListener('resize', () => render());
+document.fonts?.ready.then(() => render());
+render();
 
 /* ---------- Gambar tiket (PNG) ---------- */
 const BRAND = window.ANTRIAN_BRAND || {};
@@ -157,7 +181,6 @@ const brandImg = {};
 const ready = (img) => img && img.complete && img.naturalWidth > 0;
 
 function downloadTicket(t) {
-  const svc = svcOf(t.serviceId);
   const W = 720, H = 1180;
   const c = document.createElement('canvas');
   c.width = W;
@@ -244,9 +267,12 @@ function downloadTicket(t) {
   g.fillText(t.number, W / 2, cut + 240);
   g.fillStyle = INK;
   g.font = font(800, 32, true);
-  g.fillText(svc ? svc.name : '', W / 2, cut + 300);
+  let nm = mine.name;
+  while (g.measureText(nm).width > w - 80 && nm.length > 4) nm = nm.slice(0, -2);
+  g.fillText(nm === mine.name ? nm : nm + '…', W / 2, cut + 300);
 
   const rows = [
+    ['NIP', mine.nip],
     ['Tanggal', new Date(t.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })],
     ['Jam ambil', fmtTime(t.createdAt)],
   ];

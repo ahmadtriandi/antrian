@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Service;
+use App\Models\Participant;
 use App\Models\Ticket;
 use App\Services\QueueService;
 use Illuminate\Http\JsonResponse;
@@ -21,28 +21,60 @@ class PublicQueueController extends Controller
         return response()->json($this->queue->state());
     }
 
-    public function store(Request $request): JsonResponse
+    private function findParticipant(Request $request): ?Participant
     {
-        $data = $request->validate(['serviceId' => ['required', 'integer']]);
-        $service = Service::find($data['serviceId']);
-        if (! $service) {
-            return response()->json(['message' => 'Layanan tidak ditemukan'], 404);
-        }
+        $data = $request->validate(['nip' => ['required', 'string', 'max:40']], [
+            'nip.required' => 'Masukkan NIP Anda',
+        ]);
 
-        $ticket = $this->queue->createTicket($service);
-
-        return response()->json($ticket->toPublic() + ['uuid' => $ticket->uuid], 201);
+        return Participant::where('nip', Participant::normalizeNip($data['nip']))->first();
     }
 
+    private function ticketPayload(Ticket $ticket, Participant $participant): array
+    {
+        return $ticket->toPublic() + [
+            'uuid' => $ticket->uuid,
+            'date' => $ticket->date,
+            'participant' => ['nip' => $participant->nip, 'name' => $participant->name],
+            'counterName' => $ticket->counter?->name,
+        ];
+    }
+
+    /** Langkah 1: cek NIP. Jika sudah punya tiket, tiketnya langsung dikirim. */
+    public function check(Request $request): JsonResponse
+    {
+        $participant = $this->findParticipant($request);
+        if (! $participant) {
+            return response()->json(['message' => 'NIP tidak terdaftar sebagai peserta. Periksa kembali atau hubungi panitia.'], 404);
+        }
+        $ticket = $this->queue->ticketOf($participant);
+
+        return response()->json([
+            'participant' => ['nip' => $participant->nip, 'name' => $participant->name],
+            'ticket' => $ticket ? $this->ticketPayload($ticket, $participant) : null,
+        ]);
+    }
+
+    /** Langkah 2: ambil tiket. Peserta yang sudah punya tiket mendapat tiket lamanya. */
+    public function store(Request $request): JsonResponse
+    {
+        $participant = $this->findParticipant($request);
+        if (! $participant) {
+            return response()->json(['message' => 'NIP tidak terdaftar sebagai peserta.'], 404);
+        }
+        [$ticket, $created] = $this->queue->takeTicket($participant);
+
+        return response()->json($this->ticketPayload($ticket, $participant) + ['created' => $created], $created ? 201 : 200);
+    }
+
+    /** Muat ulang tiket yang tersimpan di HP peserta. */
     public function show(Ticket $ticket): JsonResponse
     {
-        if ($ticket->date !== $this->queue->today()) {
-            return response()->json(['message' => 'Tiket sudah kedaluwarsa'], 404);
+        $participant = $ticket->participant;
+        if (! $participant) {
+            return response()->json(['message' => 'Tiket tidak ditemukan'], 404);
         }
 
-        return response()->json($ticket->toPublic() + [
-            'uuid' => $ticket->uuid,
-            'ahead' => $this->queue->aheadOf($ticket),
-        ]);
+        return response()->json($this->ticketPayload($ticket, $participant));
     }
 }
